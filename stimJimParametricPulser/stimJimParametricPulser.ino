@@ -21,6 +21,17 @@
 #define PT_ARRAY_LENGTH 100
 #define MAX_NUM_STAGES 10
 
+// ---------------- Hardcoded Gaussian waveform (mV) ----------------
+// From wav_7V_200ms.dat: 200 ms total, dt = 5000 us, peak = 7000 mV
+static const uint32_t GAUSS_DT_US = 5000;
+static const int16_t GAUSS_MV[] = {
+  0, 417, 557, 732, 947, 1207, 1514, 1869, 2273, 2720,
+  3205, 3718, 4246, 4774, 5284, 5758, 6177, 6525, 6785, 6946,
+  7000, 6946, 6785, 6525, 6177, 5758, 5284, 4774, 4246, 3718,
+  3205, 2720, 2273, 1869, 1514, 1207, 947, 732, 557, 417,
+  0
+};
+static const int GAUSS_N = sizeof(GAUSS_MV) / sizeof(GAUSS_MV[0]);
 
 // ------------- Serial setup ---------------------------------- //
 char comBuf[1000];
@@ -279,6 +290,41 @@ void setup() {
   Serial.println("Ready to go!\r\n\r\n");
 }
 
+void stopAllPulseTrains() {
+  IT0.end();
+  IT1.end();
+  digitalWriteFast(LED0, LOW);
+  digitalWriteFast(LED1, LOW);
+}
+
+void playHardcodedGaussianCh0_Voltage() {
+  // Safety: stop any active interval timers first
+  stopAllPulseTrains();
+
+  // Ensure output is in a safe state before switching to voltage mode
+  Stimjim.setOutputMode(0, 3);  // ground CH0
+
+  // Put CH1 in ground too (optional but safer if you're not using it)
+  Stimjim.setOutputMode(1, 3);
+
+  // Switch CH0 to voltage mode (mode 0)
+  Stimjim.setOutputMode(0, 0);
+
+  // Play samples
+  for (int i = 0; i < GAUSS_N; i++) {
+    // Convert mV -> DAC units, include voltage offset compensation
+    int dac = (int)(GAUSS_MV[i] / MILLIVOLTS_PER_DAC + Stimjim.voltageOffsets[0]);
+    Stimjim.writeToDac(0, (int16_t)dac);
+    delayMicroseconds(GAUSS_DT_US);
+  }
+
+  // Return to safe state: ground output, and set DAC to offset (baseline)
+  Stimjim.writeToDac(0, (int16_t)Stimjim.voltageOffsets[0]);
+  Stimjim.setOutputMode(0, 3);  // ground CH0
+
+  Serial.println("P: hardcoded gaussian complete");
+}
+
 void loop() {
 
   if (Serial.available() > 0) {
@@ -425,7 +471,11 @@ void loop() {
         Serial.print("Set channel "); Serial.print(channel); Serial.print(" to amplitude "); Serial.print(amp);
         Serial.print(" mV (dac value "); Serial.print(dacVal); Serial.println(").");
       }
-            
+       
+      else if (comBuf[0] == 'P') {
+        playHardcodedGaussianCh0_Voltage();
+      }
+      
       else if (comBuf[0] == 'A') {
         int channel = 0, amp = 0;
         sscanf(comBuf + 1, "%d,%d", &channel, &amp );
