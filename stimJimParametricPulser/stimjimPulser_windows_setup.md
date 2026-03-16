@@ -1,4 +1,4 @@
-# StimJim + GUI on Windows 11 setup
+# default stimjimPulser + GUI on Windows 11 setup
 
 This is the exact workflow i used: **Arduino IDE + Teensy support**, then **Python venv + MarinM StimJimGUI**, launched via a **.bat + Desktop shortcut**.  
 Official reference: https://bitbucket.org/natecermak/stimjim/src/master/
