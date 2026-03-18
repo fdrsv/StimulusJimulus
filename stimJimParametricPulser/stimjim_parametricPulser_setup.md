@@ -1,6 +1,5 @@
 # StimJim ParametricPulser Setup (Windows 11)
 
-This is the exact workflow i used: **Arduino IDE + Teensy support**, then **Python venv + MarinM StimJimGUI**, launched via a **.bat + Desktop shortcut**.  
 Official reference: https://bitbucket.org/natecermak/stimjim/src/master/
 
 ---
