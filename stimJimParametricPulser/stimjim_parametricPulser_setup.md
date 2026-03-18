@@ -1,4 +1,4 @@
-# StimJim + GUI on Windows 11 setup
+# StimJim ParametricPulser Setup (Windows 11)
 
 This is the exact workflow i used: **Arduino IDE + Teensy support**, then **Python venv + MarinM StimJimGUI**, launched via a **.bat + Desktop shortcut**.  
 Official reference: https://bitbucket.org/natecermak/stimjim/src/master/
@@ -19,70 +19,60 @@ Official reference: https://bitbucket.org/natecermak/stimjim/src/master/
 7. Click Verify. At this point you should be prompted by a Teensy popup window to press the **PROGRAM** button on StimJim box once, do so.
 8. Click Upload. You should be able to detect the Stimjim should self-report (via the serial connection, visible using the "Serial Monitor" tool in the Arduino IDE) on a handful of calibration routines it runs. Example output looks as follows:
 ```
-Booting StimJim on Teensy 3.5!
+Booting StimJim ParametricPulser on Teensy 3.5
 Initializing inputs...
-ADC offsets (+-2.5V): -11.030000, -11.150000
-ADC offsets (+-10V): -10.220000, -10.340000
-current offsets: 11, 8
-voltage offsets: 0, 0
+ADC offsets (+-2.5V): ...
+ADC offsets (+-10V): ...
+current offsets: ...
+voltage offsets: ...
+type HELP for a list of commands
 Ready to go!
 ```
 
 ---
 
-## 2) Install MarinM StimJimGUI (Python venv)
-Download the repo at https://codeberg.org/MarinM/StimJimGUI.git and open **PowerShell** in that root folder.
+## 2) Install CoolTerm
+CoolTerm is used to communicate with the StimJim CLI.
 
-### Create a venv
-```powershell
-python -m venv StimJimGUI
-```
+Download: https://freeware.the-meiers.org/
+- Install and launch CoolTerm.
+- Load provided `.CoolTermSettings`
 
-### Allow venv activation (one-time)
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
+## 3) Key Settings
+Our repository contains a file:
 
-### Activate the venv
-```powershell
-.\StimJimGUI\Scripts\Activate.ps1
-```
+stimjim_cli.CoolTermSettings
 
-### Install dependencies
-```powershell
-python -m pip install --upgrade pip
-pip install pyserial numpy pyqt5
-```
+Load it: Connection → Load Connection Settings
+Select: stimjim_cli.CoolTermSettings
 
-### Run the GUI (autodetect serial port)
-```powershell
-python .\StimJimGUI.py -v
-```
----
+Key Settings:
+- Baud: 9600
+- Line Mode ON
+- Local Echo ON
+- Enter sends LF
 
-## 3) Make a double-click launcher (.bat) + Desktop shortcut
+## 4) Basic Commands - see PDF for more details
 
-Create `run_stimjim_gui.txt` next to `StimJimGUI.py` with this line:
+### Define square pulse
+DEF WAVE slot=1 type=SQUARE ch=0 mode=V amp=2000mV width=200us
 
-```notepad
-"%~dp0StimJimGUI\Scripts\python.exe" "%~dp0StimJimGUI.py" -v
-```
-save, close and rename the .txt to .bat
+### Define gaussian
+DEF WAVE slot=2 type=GAUSS ch=0 mode=V dur=200ms dt=5ms amp=7000mV sigma=40ms
 
-- Double-click `run_stimjim_gui.bat` to start the GUI.
-- Create a **Desktop shortcut** pointing to `run_stimjim_gui.bat`.
+### Define train
+DEF TRAIN slot=3 base=1 period=16667us dur=2s
 
----
+### Run
+ARM 3
+RUN
 
-## 4) Notes / quick troubleshooting
+### Stop
+STOP
 
-- If the GUI says it can’t open the device:
-  - Close Arduino **Serial Monitor** (only one program can own the port).
-  - Unplug/replug the StimJim.
-  - Ensure firmware was built with **USB Type = Serial**.
-- If imports fail (e.g., `No module named 'serial'`), you are not using the venv:
-  - Run `.\StimJimGUI\Scripts\Activate.ps1` then re-run, **or**
-  - Use the venv Python directly in the terminal:
-    ```powershell
-    .\StimJimGUI\Scripts\python.exe .\StimJimGUI.py -v
-    ```
+### List
+LIST
+
+## 5) Notes
+- DOUT outputs 3.3V marker (200ms default)
+- Verify signals on oscilloscope before experiments
