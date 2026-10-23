@@ -1,15 +1,16 @@
 /*
-  StimJim ParametricPulser (Teensy 3.5) — vNext (LED solid + DOUT GPIO10)
+  StimulusJimulus (Teensy 3.5) — vNext (biphasic square + immediate trains)
   ---------------------------------------------------------------------
   Changes:
    0.1 HELP is verbose with explanations + examples.
    0.2 RUN prints full signal info (same as SHOW <slot> output) + "OK RUN".
    1) LEDs: solid ON while any program is running (WAVE or TRAIN), with minimum visible time.
-   2) DOUT: single 3.3V event marker pulse at stimulus onset, min 200ms, default enabled.
+   2) DOUT: single 3.3V event marker pulse at stimulus onset, user-controlled width, default enabled.
       Uses GPIO10 header, empirically mapped to Teensy digital pin 15.
+   3) TRAIN: first base waveform starts immediately at train onset (t=0), then repeats every period.
 
   Core features:
-   - DEF WAVE (SQUARE / GAUSS), DEF TRAIN wrapper
+   - DEF slot=<n> type=SQUARE|GAUSS|BIPHASIC_SQUARE|TRAIN
    - ARM / RUN / STOP
    - LIST (filled slots only) + SHOW
    - TRIG mapping (IN0/IN1) to ARM or RUN a slot
@@ -48,13 +49,29 @@ static const int SLOT_COUNT = 100;
 static const uint16_t GAUSS_NMAX = 4096;
 
 // ---------------- Slot model ----------------
-enum StimType : uint8_t { ST_EMPTY=0, ST_WAVE_SQUARE=1, ST_WAVE_GAUSS=2, ST_TRAIN=3 };
+enum StimType : uint8_t {
+  ST_EMPTY=0,
+  ST_WAVE_SQUARE=1,
+  ST_WAVE_GAUSS=2,
+  ST_WAVE_BIPHASIC_SQUARE=3,
+  ST_TRAIN=4
+};
 
 struct WaveSquare {
   uint8_t chMask;     // bit0 ch0, bit1 ch1
   uint8_t mode;       // 0=V, 1=I
   int32_t amp;        // mV if V, uA if I
   uint32_t width_us;
+};
+
+struct WaveBiphasicSquare {
+  uint8_t chMask;     // bit0 ch0, bit1 ch1
+  uint8_t mode;       // 0=V, 1=I
+  int32_t amp1;       // phase 1 amplitude: mV if V, uA if I
+  uint32_t dur1_us;   // phase 1 duration
+  uint32_t gap_us;    // interphase gap duration; may be 0
+  int32_t amp2;       // phase 2 amplitude: mV if V, uA if I
+  uint32_t dur2_us;   // phase 2 duration
 };
 
 struct WaveGauss {
@@ -79,9 +96,10 @@ struct TrainSpec {
 struct Slot {
   StimType type;
   union {
-    WaveSquare sq;
-    WaveGauss  gs;
-    TrainSpec  tr;
+    WaveSquare         sq;
+    WaveBiphasicSquare bi;
+    WaveGauss          gs;
+    TrainSpec          tr;
   } u;
 };
 
@@ -90,7 +108,7 @@ static Slot slots[SLOT_COUNT];
 // ---------------- DOUT config + overrides ----------------
 // Global
 static bool     dout_enabled = true;
-static uint32_t dout_width_us = 200000; // 200ms default, min enforced 200ms
+static uint32_t dout_width_us = 200000; // 200ms default; no enforced minimum
 // Per-slot overrides: 0=inherit, 1=force off, 2=force on; width 0=inherit
 static uint8_t  slot_dout_mode[SLOT_COUNT];
 static uint32_t slot_dout_width_us[SLOT_COUNT];
@@ -147,6 +165,14 @@ static IntervalTimer gaussTimer;
 
 static IntervalTimer squareEndTimer;
 
+static IntervalTimer biphasicTimer;
+static volatile uint8_t biphasicState = 0; // 0 idle, 1 phase1 active, 2 gap active, 3 phase2 active
+static volatile uint8_t biphasicChMask = 0;
+static volatile uint8_t biphasicMode = 0;
+static volatile int32_t biphasicAmp2 = 0;
+static volatile uint32_t biphasicGapUs = 0;
+static volatile uint32_t biphasicDur2Us = 0;
+
 static IntervalTimer trainTimer;
 static volatile bool trainRunning = false;
 static volatile bool eventRunning = false;
@@ -190,7 +216,7 @@ static uint32_t crc32_update(uint32_t crc, const uint8_t* data, size_t len) {
 
 // ---------------- EEPROM persistence ----------------
 static const uint32_t EEPROM_MAGIC = 0x5050534A; // 'JSPP'
-static const uint16_t EEPROM_VERSION = 3;        // bump for this iteration
+static const uint16_t EEPROM_VERSION = 4;        // v4: BIPHASIC_SQUARE + trimmed DEF syntax
 static const int EEPROM_BASE = 0;
 
 struct EepromHeader {
@@ -349,9 +375,7 @@ static inline bool dout_effective_enabled(int slot) {
   return dout_enabled;
 }
 static inline uint32_t dout_effective_width_us(int slot) {
-  uint32_t w = slot_dout_width_us[slot] ? slot_dout_width_us[slot] : dout_width_us;
-  if (w < 200000) w = 200000;
-  return w;
+  return slot_dout_width_us[slot] ? slot_dout_width_us[slot] : dout_width_us;
 }
 static void dout_off_isr() {
   doutOffTimer.end();
@@ -359,8 +383,10 @@ static void dout_off_isr() {
   dout_high = false;
 }
 static inline void dout_pulse(uint32_t width_us) {
-  if (!dout_enabled) return;
-  if (width_us < 200000) width_us = 200000;
+  // Caller is responsible for checking the effective global/per-slot enable state.
+  // This allows per-slot dout=1 to override global DOUT enabled=0.
+  // width_us must be >0; there is no firmware-enforced minimum pulse width.
+  if (width_us == 0) return;
   digitalWriteFast(DOUT_PIN, HIGH);
   dout_high = true;
   doutOffTimer.begin(dout_off_isr, width_us);
@@ -375,6 +401,8 @@ static inline void groundAllOutputs() {
 static void stop_all(bool hard_led=false) {
   gaussTimer.end();
   squareEndTimer.end();
+  biphasicTimer.end();
+  biphasicState = 0;
   trainTimer.end();
   doutOffTimer.end();
   eventRunning = false;
@@ -491,7 +519,6 @@ static void eeprom_load(bool quiet=false) {
   EEPROM.get(off, de); off += (int)sizeof(de);
   dout_enabled = (de != 0);
   EEPROM.get(off, dout_width_us); off += (int)sizeof(dout_width_us);
-  if (dout_width_us < 200000) dout_width_us = 200000;
 
   for (int i=0;i<SLOT_COUNT;i++) EEPROM.get(off + i*(int)sizeof(slot_dout_mode[0]), slot_dout_mode[i]);
   off += (int)sizeof(slot_dout_mode);
@@ -539,14 +566,26 @@ static void emit_slot_line(int idx, const char* prefix) {
   Serial.print(" ");
 
   if (s.type == ST_WAVE_SQUARE) {
-    Serial.print("WAVE type=SQUARE ch="); Serial.print(chmask_str(s.u.sq.chMask));
+    Serial.print("type=SQUARE ch="); Serial.print(chmask_str(s.u.sq.chMask));
     Serial.print(" mode="); Serial.print(mode_str(s.u.sq.mode));
     Serial.print(" amp=");
     if (s.u.sq.mode==0) { Serial.print(s.u.sq.amp); Serial.print("mV"); }
     else { Serial.print(s.u.sq.amp); Serial.print("uA"); }
     Serial.print(" width="); print_time_compact(s.u.sq.width_us);
+  } else if (s.type == ST_WAVE_BIPHASIC_SQUARE) {
+    Serial.print("type=BIPHASIC_SQUARE ch="); Serial.print(chmask_str(s.u.bi.chMask));
+    Serial.print(" mode="); Serial.print(mode_str(s.u.bi.mode));
+    Serial.print(" amp1=");
+    if (s.u.bi.mode==0) { Serial.print(s.u.bi.amp1); Serial.print("mV"); }
+    else { Serial.print(s.u.bi.amp1); Serial.print("uA"); }
+    Serial.print(" dur1="); print_time_compact(s.u.bi.dur1_us);
+    Serial.print(" gap="); print_time_compact(s.u.bi.gap_us);
+    Serial.print(" amp2=");
+    if (s.u.bi.mode==0) { Serial.print(s.u.bi.amp2); Serial.print("mV"); }
+    else { Serial.print(s.u.bi.amp2); Serial.print("uA"); }
+    Serial.print(" dur2="); print_time_compact(s.u.bi.dur2_us);
   } else if (s.type == ST_WAVE_GAUSS) {
-    Serial.print("WAVE type=GAUSS ch="); Serial.print(chmask_str(s.u.gs.chMask));
+    Serial.print("type=GAUSS ch="); Serial.print(chmask_str(s.u.gs.chMask));
     Serial.print(" mode="); Serial.print(mode_str(s.u.gs.mode));
     Serial.print(" dur="); print_time_compact(s.u.gs.dur_us);
     Serial.print(" dt=");  print_time_compact(s.u.gs.dt_us);
@@ -557,7 +596,7 @@ static void emit_slot_line(int idx, const char* prefix) {
     Serial.print(" N="); Serial.print(s.u.gs.N);
     Serial.print(" crc="); Serial.print(s.u.gs.crc32, HEX);
   } else if (s.type == ST_TRAIN) {
-    Serial.print("TRAIN base="); Serial.print(s.u.tr.baseSlot);
+    Serial.print("type=TRAIN base="); Serial.print(s.u.tr.baseSlot);
     Serial.print(" period="); print_time_compact(s.u.tr.period_us);
     if (s.u.tr.count > 0) { Serial.print(" count="); Serial.print(s.u.tr.count); }
     else { Serial.print(" dur="); print_time_compact(s.u.tr.dur_us); }
@@ -648,7 +687,7 @@ static bool arm_slot(int idx, bool quiet=false) {
   if (slots[idx].type == ST_TRAIN) {
     uint8_t b = slots[idx].u.tr.baseSlot;
     if (b >= SLOT_COUNT) { if(!quiet) Serial.println("ERR ARM code=BAD_ARG msg=\"base out of range\""); return false; }
-    if (slots[b].type != ST_WAVE_SQUARE && slots[b].type != ST_WAVE_GAUSS) { if(!quiet) Serial.println("ERR ARM code=BAD_ARG msg=\"base must be WAVE\""); return false; }
+    if (slots[b].type != ST_WAVE_SQUARE && slots[b].type != ST_WAVE_GAUSS && slots[b].type != ST_WAVE_BIPHASIC_SQUARE) { if(!quiet) Serial.println("ERR ARM code=BAD_ARG msg=\"base must be a waveform slot\""); return false; }
     if (slots[b].type == ST_WAVE_GAUSS) {
       if (!compute_gauss_table(&slots[b].u.gs)) { if(!quiet) Serial.println("ERR ARM code=COMPUTE msg=\"gauss compute failed\""); return false; }
     } else gaussArmed = false;
@@ -661,34 +700,92 @@ static bool arm_slot(int idx, bool quiet=false) {
   return true;
 }
 
+static inline void set_output_mode_mask(uint8_t chMask, uint8_t mode) {
+  if (chMask & 0x1) Stimjim.setOutputMode(0, mode);
+  if (chMask & 0x2) Stimjim.setOutputMode(1, mode);
+}
+
+static inline int16_t amp_to_dac(uint8_t ch, uint8_t mode, int32_t amp) {
+  if (mode == 0) return (int16_t)((double)amp / MILLIVOLTS_PER_DAC + Stimjim.voltageOffsets[ch]);
+  return (int16_t)((double)amp / MICROAMPS_PER_DAC + Stimjim.currentOffsets[ch]);
+}
+
+static inline void write_amp_to_outputs(uint8_t chMask, uint8_t mode, int32_t amp) {
+  int16_t d0 = amp_to_dac(0, mode, amp);
+  int16_t d1 = amp_to_dac(1, mode, amp);
+  if ((chMask & 0x1) && (chMask & 0x2)) Stimjim.writeToDacs(d0, d1);
+  else if (chMask & 0x1) Stimjim.writeToDac(0, d0);
+  else if (chMask & 0x2) Stimjim.writeToDac(1, d1);
+}
+
 static void begin_square_event(const WaveSquare* sq) {
   // DOUT at program onset only (not per-pulse in trains)
   if (!trainRunning && dout_effective_enabled(armedSlot)) dout_pulse(dout_effective_width_us(armedSlot));
 
-  // LEDs on
   led_begin(sq->chMask);
-
-  // Analog onset
-  if (sq->chMask & 0x1) Stimjim.setOutputMode(0, sq->mode);
-  if (sq->chMask & 0x2) Stimjim.setOutputMode(1, sq->mode);
-
-  if (sq->mode == 0) {
-    int16_t d0 = (int16_t)((double)sq->amp / MILLIVOLTS_PER_DAC + Stimjim.voltageOffsets[0]);
-    int16_t d1 = (int16_t)((double)sq->amp / MILLIVOLTS_PER_DAC + Stimjim.voltageOffsets[1]);
-    if ((sq->chMask & 0x1) && (sq->chMask & 0x2)) Stimjim.writeToDacs(d0, d1);
-    else if (sq->chMask & 0x1) Stimjim.writeToDac(0, d0);
-    else if (sq->chMask & 0x2) Stimjim.writeToDac(1, d1);
-  } else {
-    int16_t d0 = (int16_t)((double)sq->amp / MICROAMPS_PER_DAC + Stimjim.currentOffsets[0]);
-    int16_t d1 = (int16_t)((double)sq->amp / MICROAMPS_PER_DAC + Stimjim.currentOffsets[1]);
-    if ((sq->chMask & 0x1) && (sq->chMask & 0x2)) Stimjim.writeToDacs(d0, d1);
-    else if (sq->chMask & 0x1) Stimjim.writeToDac(0, d0);
-    else if (sq->chMask & 0x2) Stimjim.writeToDac(1, d1);
-  }
+  set_output_mode_mask(sq->chMask, sq->mode);
+  write_amp_to_outputs(sq->chMask, sq->mode, sq->amp);
 
   eventRunning = true;
   eventChMask = sq->chMask;
   squareEndTimer.begin(square_end_isr, sq->width_us);
+}
+
+static void biphasic_timer_isr();
+
+static void biphasic_start_phase2() {
+  set_output_mode_mask(biphasicChMask, biphasicMode);
+  write_amp_to_outputs(biphasicChMask, biphasicMode, biphasicAmp2);
+  biphasicState = 3;
+  biphasicTimer.begin(biphasic_timer_isr, biphasicDur2Us);
+}
+
+static void biphasic_timer_isr() {
+  biphasicTimer.end();
+  if (!eventRunning) return;
+
+  if (biphasicState == 1) {
+    // End phase 1 and enter interphase gap.
+    groundAllOutputs();
+    if (biphasicGapUs > 0) {
+      biphasicState = 2;
+      biphasicTimer.begin(biphasic_timer_isr, biphasicGapUs);
+      return;
+    }
+    biphasic_start_phase2();
+    return;
+  }
+
+  if (biphasicState == 2) {
+    biphasic_start_phase2();
+    return;
+  }
+
+  // End phase 2.
+  biphasicState = 0;
+  eventRunning = false;
+  if (!trainRunning) led_end(eventChMask);
+  groundAllOutputs();
+}
+
+static void begin_biphasic_square_event(const WaveBiphasicSquare* bi) {
+  // DOUT at program onset only (not per-pulse in trains)
+  if (!trainRunning && dout_effective_enabled(armedSlot)) dout_pulse(dout_effective_width_us(armedSlot));
+
+  biphasicChMask = bi->chMask;
+  biphasicMode = bi->mode;
+  biphasicAmp2 = bi->amp2;
+  biphasicGapUs = bi->gap_us;
+  biphasicDur2Us = bi->dur2_us;
+  biphasicState = 1;
+
+  led_begin(bi->chMask);
+  set_output_mode_mask(bi->chMask, bi->mode);
+  write_amp_to_outputs(bi->chMask, bi->mode, bi->amp1);
+
+  eventRunning = true;
+  eventChMask = bi->chMask;
+  biphasicTimer.begin(biphasic_timer_isr, bi->dur1_us);
 }
 
 static void begin_gauss_event() {
@@ -710,6 +807,7 @@ static bool start_wave_once(uint8_t waveSlot) {
   if (waveSlot >= SLOT_COUNT) return false;
   Slot& s = slots[waveSlot];
   if (s.type == ST_WAVE_SQUARE) { begin_square_event(&s.u.sq); return true; }
+  if (s.type == ST_WAVE_BIPHASIC_SQUARE) { begin_biphasic_square_event(&s.u.bi); return true; }
   if (s.type == ST_WAVE_GAUSS) { if (!gaussArmed) return false; begin_gauss_event(); return true; }
   return false;
 }
@@ -738,7 +836,16 @@ static void train_tick_isr() {
 
   if (eventRunning) return;
   if (start_wave_once(trainBaseSlot)) {
-    if (trainCountMode && trainRemaining > 0) trainRemaining--;
+    if (trainCountMode && trainRemaining > 0) {
+      trainRemaining--;
+      if (trainRemaining == 0) {
+        // Last scheduled pulse has just been launched. Let the waveform ISR end the LED
+        // and ground outputs when the pulse itself finishes; do not hold the train busy
+        // for an extra period.
+        trainTimer.end();
+        trainRunning = false;
+      }
+    }
   }
 }
 
@@ -749,7 +856,7 @@ static bool run_armed() {
   Slot& s = slots[armedSlot];
   groundAllOutputs();
 
-  if (s.type == ST_WAVE_SQUARE) {
+  if (s.type == ST_WAVE_SQUARE || s.type == ST_WAVE_BIPHASIC_SQUARE) {
     start_wave_once((uint8_t)armedSlot);
     emit_slot_line(armedSlot, "OK RUN");
     return true;
@@ -771,6 +878,7 @@ static bool run_armed() {
     // LEDs solid for full train (use base channel mask)
     uint8_t cm = 0;
     if (slots[base].type == ST_WAVE_SQUARE) cm = slots[base].u.sq.chMask;
+    else if (slots[base].type == ST_WAVE_BIPHASIC_SQUARE) cm = slots[base].u.bi.chMask;
     else if (slots[base].type == ST_WAVE_GAUSS) cm = slots[base].u.gs.chMask;
     eventChMask = cm;
     led_begin(cm);
@@ -781,7 +889,31 @@ static bool run_armed() {
     trainStopUs = micros() + s.u.tr.dur_us;
     trainRunning = true;
 
-    trainTimer.begin(train_tick_isr, s.u.tr.period_us);
+    // First pulse occurs at train onset (t=0). The train period is the spacing
+    // between pulse onsets, not an initial delay before the first pulse.
+    if (!start_wave_once(trainBaseSlot)) {
+      trainRunning = false;
+      led_end(cm);
+      groundAllOutputs();
+      Serial.println("ERR RUN code=START msg=\"could not start train base waveform\"");
+      return false;
+    }
+
+    bool morePulsesExpected = true;
+    if (trainCountMode) {
+      if (trainRemaining > 0) trainRemaining--;
+      morePulsesExpected = (trainRemaining > 0);
+    } else {
+      morePulsesExpected = (s.u.tr.dur_us > s.u.tr.period_us);
+    }
+
+    if (morePulsesExpected) {
+      trainTimer.begin(train_tick_isr, s.u.tr.period_us);
+    } else {
+      // Do not keep TRAIN state alive after the final/only immediate pulse.
+      // The waveform-end ISR will finish LED/output cleanup.
+      trainRunning = false;
+    }
 
     emit_slot_line(armedSlot, "OK RUN");
     return true;
@@ -836,11 +968,25 @@ static void def_store_overrides_or_pending(int slot, int dout_override, uint32_t
   uint8_t mode = 0;
   uint32_t w = 0;
   if (dout_override >= 0) mode = (dout_override==0) ? 1 : 2; // 0->force off, 1->force on
-  if (dout_w_us) { if (dout_w_us < 200000) dout_w_us = 200000; w = dout_w_us; }
+  if (dout_w_us) { w = dout_w_us; }
 
   if (pending) { pendingDoutMode = mode; pendingDoutWidthUs = w; }
   else { slot_dout_mode[slot] = mode; slot_dout_width_us[slot] = w; }
 }
+
+static uint32_t waveform_total_us(uint8_t slot) {
+  if (slot >= SLOT_COUNT) return 0;
+  Slot& s = slots[slot];
+  if (s.type == ST_WAVE_SQUARE) return s.u.sq.width_us;
+  if (s.type == ST_WAVE_GAUSS) return s.u.gs.dur_us;
+  if (s.type == ST_WAVE_BIPHASIC_SQUARE) {
+    uint64_t total = (uint64_t)s.u.bi.dur1_us + (uint64_t)s.u.bi.gap_us + (uint64_t)s.u.bi.dur2_us;
+    if (total > 0xFFFFFFFFULL) return 0xFFFFFFFFUL;
+    return (uint32_t)total;
+  }
+  return 0;
+}
+
 
 static void def_wave_square(int slot, uint8_t chMask, uint8_t mode, int32_t amp, uint32_t width_us,
                             int dout_override, uint32_t dout_w_us) {
@@ -849,6 +995,42 @@ static void def_wave_square(int slot, uint8_t chMask, uint8_t mode, int32_t amp,
   s.u.sq.mode = mode;
   s.u.sq.amp = amp;
   s.u.sq.width_us = width_us;
+
+  if (slot_needs_overwrite_confirm(slot)) {
+    pendingKind = PEND_OVERWRITE;
+    pendingSlotIndex = slot;
+    pendingSlotValue = s;
+    def_store_overrides_or_pending(slot, dout_override, dout_w_us, true);
+    prompt_confirm("OVERWRITE SLOT");
+    return;
+  }
+  slots[slot] = s;
+  def_store_overrides_or_pending(slot, dout_override, dout_w_us, false);
+  emit_slot_line(slot, "OK DEF");
+}
+
+static void def_wave_biphasic_square(int slot, uint8_t chMask, uint8_t mode,
+                                      int32_t amp1, uint32_t dur1_us,
+                                      uint32_t gap_us, int32_t amp2, uint32_t dur2_us,
+                                      int dout_override, uint32_t dout_w_us) {
+  uint64_t total = (uint64_t)dur1_us + (uint64_t)gap_us + (uint64_t)dur2_us;
+  if (dur1_us == 0 || dur2_us == 0) {
+    Serial.println("ERR DEF code=BAD_ARG msg=\"dur1 and dur2 must be >0\"");
+    return;
+  }
+  if (total > 0xFFFFFFFFULL) {
+    Serial.println("ERR DEF code=LIMIT msg=\"total biphasic duration too long\"");
+    return;
+  }
+
+  Slot s; s.type = ST_WAVE_BIPHASIC_SQUARE;
+  s.u.bi.chMask = chMask;
+  s.u.bi.mode = mode;
+  s.u.bi.amp1 = amp1;
+  s.u.bi.dur1_us = dur1_us;
+  s.u.bi.gap_us = gap_us;
+  s.u.bi.amp2 = amp2;
+  s.u.bi.dur2_us = dur2_us;
 
   if (slot_needs_overwrite_confirm(slot)) {
     pendingKind = PEND_OVERWRITE;
@@ -902,12 +1084,19 @@ static void def_wave_gauss(int slot, uint8_t chMask, uint8_t mode,
 static void def_train(int slot, uint8_t baseSlot, uint32_t period_us, uint32_t dur_us, uint32_t count,
                       int dout_override, uint32_t dout_w_us) {
   if (baseSlot >= SLOT_COUNT) { Serial.println("ERR DEF code=BAD_ARG msg=\"base out of range\""); return; }
-  if (!(slots[baseSlot].type == ST_WAVE_SQUARE || slots[baseSlot].type == ST_WAVE_GAUSS)) {
-    Serial.println("ERR DEF code=BAD_ARG msg=\"base must reference a defined WAVE slot\"");
+  if (!(slots[baseSlot].type == ST_WAVE_SQUARE || slots[baseSlot].type == ST_WAVE_GAUSS || slots[baseSlot].type == ST_WAVE_BIPHASIC_SQUARE)) {
+    Serial.println("ERR DEF code=BAD_ARG msg=\"base must reference a defined waveform slot\"");
     return;
   }
   if (period_us == 0) { Serial.println("ERR DEF code=BAD_ARG msg=\"period required\""); return; }
   if (count == 0 && dur_us == 0) { Serial.println("ERR DEF code=BAD_ARG msg=\"dur or count required\""); return; }
+
+  uint32_t base_us = waveform_total_us(baseSlot);
+  if (base_us > 0 && period_us < base_us) {
+    Serial.print("ERR DEF code=BAD_ARG msg=\"period shorter than base waveform\" base_us=");
+    Serial.println(base_us);
+    return;
+  }
 
   Slot s; s.type = ST_TRAIN;
   s.u.tr.baseSlot = baseSlot;
@@ -932,7 +1121,7 @@ static void def_train(int slot, uint8_t baseSlot, uint32_t period_us, uint32_t d
 static void print_help_verbose() {
   Serial.println("OK HELP");
   Serial.println("");
-  Serial.println("StimJim ParametricPulser CLI (Teensy 3.5)");
+  Serial.println("StimulusJimulus CLI (Teensy 3.5)");
   Serial.println("----------------------------------------");
   Serial.println("General rules:");
   Serial.println("  * One command per line (press Enter).");
@@ -941,7 +1130,7 @@ static void print_help_verbose() {
   Serial.println("  * Current amplitudes: uA | mA                 e.g. 200uA or 0.2mA");
   Serial.println("");
   Serial.println("Core workflow:");
-  Serial.println("  DEF ...   -> define programs in slots (0..99)");
+  Serial.println("  DEF ...   -> define waveforms/trains in slots (0..99)");
   Serial.println("  ARM <n>   -> prepare slot n (required for GAUSS)");
   Serial.println("  RUN       -> run the armed slot (echoes the full slot definition)");
   Serial.println("  STOP      -> immediate stop + outputs grounded + DOUT forced low");
@@ -956,22 +1145,28 @@ static void print_help_verbose() {
   Serial.println("  SHOW <slot>");
   Serial.println("    Show one slot definition.");
   Serial.println("");
-  Serial.println("  DEF WAVE slot=<n> type=SQUARE ch=<0|1|01|both> mode=<V|I> amp=<...> width=<...> [dout=<0|1>] [dout_width=<...>]");
-  Serial.println("    Define a single square pulse.");
+  Serial.println("  DEF slot=<n> type=SQUARE ch=<0|1|01|both> mode=<V|I> amp=<...> width=<...> [dout=<0|1>] [dout_width=<...>]");
+  Serial.println("    Define a single monophasic square pulse.");
   Serial.println("    Examples:");
-  Serial.println("      DEF WAVE slot=0 type=SQUARE ch=0 mode=V amp=2V width=200us");
-  Serial.println("      DEF WAVE slot=2 type=SQUARE ch=1 mode=I amp=-200uA width=1ms dout=0");
+  Serial.println("      DEF slot=0 type=SQUARE ch=0 mode=V amp=2V width=200us");
+  Serial.println("      DEF slot=2 type=SQUARE ch=1 mode=I amp=-200uA width=1ms dout=0");
   Serial.println("");
-  Serial.println("  DEF WAVE slot=<n> type=GAUSS ch=<0|1|01|both> mode=<V|I> amp=<...> vo=<...> dur=<...> dt=<...> sigma=<...> [dout=<0|1>] [dout_width=<...>]");
+  Serial.println("  DEF slot=<n> type=BIPHASIC_SQUARE ch=<0|1|01|both> mode=<V|I> amp1=<...> dur1=<...> gap=<...> amp2=<...> dur2=<...> [dout=<0|1>] [dout_width=<...>]");
+  Serial.println("    Define a two-phase square pulse: phase 1, interphase gap, phase 2.");
+  Serial.println("    Example:");
+  Serial.println("      DEF slot=5 type=BIPHASIC_SQUARE ch=0 mode=I amp1=100uA dur1=200us gap=50us amp2=-100uA dur2=200us");
+  Serial.println("");
+  Serial.println("  DEF slot=<n> type=GAUSS ch=<0|1|01|both> mode=<V|I> amp=<...> vo=<...> dur=<...> dt=<...> sigma=<...> [dout=<0|1>] [dout_width=<...>]");
   Serial.println("    Define a Gaussian waveform (mu is centered at dur/2).");
   Serial.println("    Example:");
-  Serial.println("      DEF WAVE slot=1 type=GAUSS ch=0 mode=V amp=7V vo=0V dur=200ms dt=5ms sigma=40ms");
+  Serial.println("      DEF slot=1 type=GAUSS ch=0 mode=V amp=7V vo=0V dur=200ms dt=5ms sigma=40ms");
   Serial.println("");
-  Serial.println("  DEF TRAIN slot=<n> base=<waveSlot> period=<...us|ms|s|...Hz> (dur=<...> | count=<n>) [dout=<0|1>] [dout_width=<...>]");
-  Serial.println("    Define a train wrapper that repeats a base WAVE slot.");
+  Serial.println("  DEF slot=<n> type=TRAIN base=<waveSlot> period=<...us|ms|s|...Hz> (dur=<...> | count=<n>) [dout=<0|1>] [dout_width=<...>]");
+  Serial.println("    Define a train wrapper that repeats a base waveform slot.");
+  Serial.println("    First pulse starts immediately at train onset; period controls spacing between pulse onsets.");
   Serial.println("    Examples:");
-  Serial.println("      DEF TRAIN slot=3 base=2 period=60Hz dur=2s");
-  Serial.println("      DEF TRAIN slot=4 base=2 period=60Hz count=10");
+  Serial.println("      DEF slot=6 type=TRAIN base=5 period=10ms count=20");
+  Serial.println("      DEF slot=7 type=TRAIN base=5 period=60Hz dur=2s");
   Serial.println("");
   Serial.println("  ARM <slot>");
   Serial.println("    Arm a slot for RUN. (GAUSS computes samples here.)");
@@ -997,7 +1192,7 @@ static void print_help_verbose() {
   Serial.println("");
   Serial.println("DOUT (event marker to Intan):");
   Serial.println("  DOUT enabled=<0|1> width=<...>");
-  Serial.println("    One 3.3V pulse at stimulus onset. Minimum width 200ms.");
+  Serial.println("    One 3.3V pulse at stimulus onset. Width is user-controlled; no 200ms minimum is enforced.");
   Serial.println("    Uses GPIO10 header (Teensy pin 15).");
   Serial.println("");
 }
@@ -1047,7 +1242,7 @@ void trig1_isr() { trigger1_handle(); }
 // ---------------- Boot banner ----------------
 
 static void print_boot_banner() {
-  Serial.println("Booting StimJim ParametricPulser on Teensy 3.5");
+  Serial.println("Booting StimulusJimulus on Teensy 3.5");
   Serial.println("Initializing inputs...");
 
   Serial.print("ADC offsets (+-2.5V): ");
@@ -1166,7 +1361,7 @@ void loop() {
           else if (strncmp(k,"width=",6)==0) parse_time_us(v, &w);
         }
         if (enabled_set != -1) dout_enabled = (enabled_set ? true : false);
-        if (w) { if (w < 200000) w = 200000; dout_width_us = w; }
+        if (w) { dout_width_us = w; }
         dout_print();
         continue;
       }
@@ -1224,94 +1419,84 @@ void loop() {
       }
 
       if (streq(toks[0],"DEF")) {
-        if (nt < 2) { Serial.println("ERR DEF code=BAD_ARG msg=\"use DEF WAVE ... or DEF TRAIN ...\""); continue; }
+        if (nt < 2) { Serial.println("ERR DEF code=BAD_ARG msg=\"use DEF slot=<n> type=<SQUARE|BIPHASIC_SQUARE|GAUSS|TRAIN> ...\""); continue; }
 
-        // ---- DEF WAVE ----
+        // Preferred syntax:
+        //   DEF slot=<n> type=SQUARE ...
+        //   DEF slot=<n> type=BIPHASIC_SQUARE ...
+        //   DEF slot=<n> type=GAUSS ...
+        //   DEF slot=<n> type=TRAIN base=<waveSlot> ...
+        // Legacy aliases still parse but are not advertised:
+        //   DEF WAVE ...
+        //   DEF TRAIN ...
+        int argStart = 1;
+        bool legacyTrain = false;
+        const char* type = nullptr;
         if (streq(toks[1],"WAVE")) {
-          int slot=-1; const char* type=nullptr; uint8_t chMask=0; uint8_t mode=0;
-          const char* ampStr=nullptr; const char* widthStr=nullptr;
-          const char* durStr=nullptr; const char* dtStr=nullptr; const char* sigmaStr=nullptr; const char* voStr=nullptr;
-
-          int dout_override = -1; // -1 inherit, 0 off, 1 on
-          uint32_t dout_w_us = 0;
-
-          for (int i=2;i<nt;i++){
-            const char* k; const char* v;
-            if (!split_kv(toks[i], &k, &v)) continue;
-            if (strncmp(k,"slot=",5)==0) slot=atoi(v);
-            else if (strncmp(k,"type=",5)==0) type=v;
-            else if (strncmp(k,"ch=",3)==0) chMask=parse_chmask(v);
-            else if (strncmp(k,"mode=",5)==0) parse_mode_vi(v,&mode);
-            else if (strncmp(k,"amp=",4)==0) ampStr=v;
-            else if (strncmp(k,"width=",6)==0) widthStr=v;
-            else if (strncmp(k,"dur=",4)==0) durStr=v;
-            else if (strncmp(k,"dt=",3)==0) dtStr=v;
-            else if (strncmp(k,"sigma=",6)==0) sigmaStr=v;
-            else if (strncmp(k,"vo=",3)==0) voStr=v;
-            else if (strncmp(k,"dout=",5)==0) dout_override = atoi(v) ? 1 : 0;
-            else if (strncmp(k,"dout_width=",11)==0) parse_time_us(v, &dout_w_us);
-          }
-
-          if (slot<0 || slot>=SLOT_COUNT) { Serial.println("ERR DEF code=RANGE msg=\"slot out of range\""); continue; }
-          if (!type) { Serial.println("ERR DEF code=BAD_ARG msg=\"type required\""); continue; }
-          if (chMask==0) { Serial.println("ERR DEF code=BAD_ARG msg=\"ch required\""); continue; }
-          if (!ampStr) { Serial.println("ERR DEF code=BAD_ARG msg=\"amp required\""); continue; }
-
-          if (dout_w_us && dout_w_us < 200000) dout_w_us = 200000;
-
-          if (streq(type,"SQUARE")) {
-            if (!widthStr) { Serial.println("ERR DEF code=BAD_ARG msg=\"width required\""); continue; }
-            uint32_t width_us=0;
-            if (!parse_time_us(widthStr,&width_us) || width_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"width like 200us|1ms|0.5s\""); continue; }
-            int32_t amp=0;
-            if (mode==0) { if (!parse_voltage_mV(ampStr,&amp)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp for mode=V like 1000mV or 1V\""); continue; } }
-            else { if (!parse_current_uA(ampStr,&amp)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp for mode=I like 200uA or 0.2mA\""); continue; } }
-            def_wave_square(slot,chMask,mode,amp,width_us,dout_override,dout_w_us);
-            continue;
-          }
-
-          if (streq(type,"GAUSS")) {
-            if (!durStr || !dtStr || !sigmaStr) { Serial.println("ERR DEF code=BAD_ARG msg=\"dur, dt, sigma required\""); continue; }
-            uint32_t dur_us=0, dt_us=0, sigma_us=0;
-            if (!parse_time_us(durStr,&dur_us) || dur_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"dur like 200ms\""); continue; }
-            if (!parse_time_us(dtStr,&dt_us) || dt_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"dt like 5ms\""); continue; }
-            if (!parse_time_us(sigmaStr,&sigma_us) || sigma_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"sigma like 40ms\""); continue; }
-            int32_t amp=0, vo=0;
-            if (mode==0) {
-              if (!parse_voltage_mV(ampStr,&amp)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp for mode=V like 7V or 7000mV\""); continue; }
-              if (voStr && !parse_voltage_mV(voStr,&vo)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"vo for mode=V like 0V or 500mV\""); continue; }
-            } else {
-              if (!parse_current_uA(ampStr,&amp)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp for mode=I like 200uA\""); continue; }
-              if (voStr && !parse_current_uA(voStr,&vo)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"vo for mode=I like 0uA\""); continue; }
-            }
-            def_wave_gauss(slot,chMask,mode,dur_us,dt_us,amp,vo,sigma_us,dout_override,dout_w_us);
-            continue;
-          }
-
-          Serial.println("ERR DEF code=BAD_ARG msg=\"unknown WAVE type\"");
-          continue;
+          argStart = 2;
+        } else if (streq(toks[1],"TRAIN")) {
+          argStart = 2;
+          legacyTrain = true;
+          type = "TRAIN";
         }
 
-        // ---- DEF TRAIN ----
-        if (streq(toks[1],"TRAIN")) {
-          int slot=-1; int base=-1; const char* periodStr=nullptr; const char* durStr=nullptr; uint32_t count=0;
-          int dout_override = -1;
-          uint32_t dout_w_us = 0;
+        int slot=-1;
+        uint8_t chMask=0;
+        uint8_t mode=0;
+        bool modeSeen=false;
+        bool modeOk=false;
 
-          for (int i=2;i<nt;i++){
-            const char* k; const char* v;
-            if (!split_kv(toks[i], &k, &v)) continue;
-            if (strncmp(k,"slot=",5)==0) slot=atoi(v);
-            else if (strncmp(k,"base=",5)==0) base=atoi(v);
-            else if (strncmp(k,"period=",7)==0) periodStr=v;
-            else if (strncmp(k,"dur=",4)==0) durStr=v;
-            else if (strncmp(k,"count=",6)==0) parse_uint32_dec(v,&count);
-            else if (strncmp(k,"freq=",5)==0) periodStr=v;
-            else if (strncmp(k,"dout=",5)==0) dout_override = atoi(v) ? 1 : 0;
-            else if (strncmp(k,"dout_width=",11)==0) parse_time_us(v, &dout_w_us);
-          }
+        const char* ampStr=nullptr;
+        const char* widthStr=nullptr;
+        const char* durStr=nullptr;
+        const char* dtStr=nullptr;
+        const char* sigmaStr=nullptr;
+        const char* voStr=nullptr;
 
-          if (slot<0 || slot>=SLOT_COUNT) { Serial.println("ERR DEF code=RANGE msg=\"slot out of range\""); continue; }
+        const char* amp1Str=nullptr;
+        const char* dur1Str=nullptr;
+        const char* gapStr=nullptr;
+        const char* amp2Str=nullptr;
+        const char* dur2Str=nullptr;
+
+        int base=-1;
+        const char* periodStr=nullptr;
+        uint32_t count=0;
+
+        int dout_override = -1; // -1 inherit, 0 off, 1 on
+        uint32_t dout_w_us = 0;
+
+        for (int i=argStart;i<nt;i++){
+          const char* k; const char* v;
+          if (!split_kv(toks[i], &k, &v)) continue;
+          if (strncmp(k,"slot=",5)==0) slot=atoi(v);
+          else if (strncmp(k,"type=",5)==0 && !legacyTrain) type=v;
+          else if (strncmp(k,"ch=",3)==0) chMask=parse_chmask(v);
+          else if (strncmp(k,"mode=",5)==0) { modeSeen=true; modeOk=parse_mode_vi(v,&mode); }
+          else if (strncmp(k,"amp=",4)==0) ampStr=v;
+          else if (strncmp(k,"width=",6)==0) widthStr=v;
+          else if (strncmp(k,"dur=",4)==0) durStr=v;
+          else if (strncmp(k,"dt=",3)==0) dtStr=v;
+          else if (strncmp(k,"sigma=",6)==0) sigmaStr=v;
+          else if (strncmp(k,"vo=",3)==0) voStr=v;
+          else if (strncmp(k,"amp1=",5)==0) amp1Str=v;
+          else if (strncmp(k,"dur1=",5)==0) dur1Str=v;
+          else if (strncmp(k,"gap=",4)==0) gapStr=v;
+          else if (strncmp(k,"amp2=",5)==0) amp2Str=v;
+          else if (strncmp(k,"dur2=",5)==0) dur2Str=v;
+          else if (strncmp(k,"base=",5)==0) base=atoi(v);
+          else if (strncmp(k,"period=",7)==0) periodStr=v;
+          else if (strncmp(k,"freq=",5)==0) periodStr=v;
+          else if (strncmp(k,"count=",6)==0) parse_uint32_dec(v,&count);
+          else if (strncmp(k,"dout=",5)==0) dout_override = atoi(v) ? 1 : 0;
+          else if (strncmp(k,"dout_width=",11)==0) parse_time_us(v, &dout_w_us);
+        }
+
+        if (slot<0 || slot>=SLOT_COUNT) { Serial.println("ERR DEF code=RANGE msg=\"slot out of range\""); continue; }
+        if (!type) { Serial.println("ERR DEF code=BAD_ARG msg=\"type required\""); continue; }
+
+        // ---- type=TRAIN ----
+        if (streq(type,"TRAIN")) {
           if (base<0 || base>=SLOT_COUNT) { Serial.println("ERR DEF code=BAD_ARG msg=\"base required\""); continue; }
           if (!periodStr) { Serial.println("ERR DEF code=BAD_ARG msg=\"period or freq required\""); continue; }
 
@@ -1321,17 +1506,74 @@ void loop() {
             if (parse_freq_hz(periodStr,&hz)) period_us = (uint32_t)llround(1000000.0 / hz);
             else { Serial.println("ERR DEF code=BAD_UNIT msg=\"period like 16.666ms or freq like 60Hz\""); continue; }
           }
-          uint32_t dur_us=0;
-          if (durStr) { if (!parse_time_us(durStr,&dur_us) || dur_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"dur like 2s\""); continue; } }
-          if (count==0 && dur_us==0) { Serial.println("ERR DEF code=BAD_ARG msg=\"provide dur or count\""); continue; }
 
-          if (dout_w_us && dout_w_us < 200000) dout_w_us = 200000;
+          uint32_t train_dur_us=0;
+          if (durStr) {
+            if (!parse_time_us(durStr,&train_dur_us) || train_dur_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"dur like 2s\""); continue; }
+          }
+          if (count==0 && train_dur_us==0) { Serial.println("ERR DEF code=BAD_ARG msg=\"provide dur or count\""); continue; }
 
-          def_train(slot,(uint8_t)base,period_us,dur_us,count,dout_override,dout_w_us);
+          def_train(slot,(uint8_t)base,period_us,train_dur_us,count,dout_override,dout_w_us);
           continue;
         }
 
-        Serial.println("ERR DEF code=BAD_ARG msg=\"use DEF WAVE ... or DEF TRAIN ...\"");
+        // ---- waveform types ----
+        if (chMask==0) { Serial.println("ERR DEF code=BAD_ARG msg=\"ch required\""); continue; }
+        if (!modeSeen || !modeOk) { Serial.println("ERR DEF code=BAD_ARG msg=\"mode=<V|I> required\""); continue; }
+
+        if (streq(type,"SQUARE")) {
+          if (!ampStr) { Serial.println("ERR DEF code=BAD_ARG msg=\"amp required\""); continue; }
+          if (!widthStr) { Serial.println("ERR DEF code=BAD_ARG msg=\"width required\""); continue; }
+          uint32_t width_us=0;
+          if (!parse_time_us(widthStr,&width_us) || width_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"width like 200us|1ms|0.5s\""); continue; }
+          int32_t amp=0;
+          if (mode==0) { if (!parse_voltage_mV(ampStr,&amp)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp for mode=V like 1000mV or 1V\""); continue; } }
+          else { if (!parse_current_uA(ampStr,&amp)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp for mode=I like 200uA or 0.2mA\""); continue; } }
+          def_wave_square(slot,chMask,mode,amp,width_us,dout_override,dout_w_us);
+          continue;
+        }
+
+        if (streq(type,"BIPHASIC_SQUARE") || streq(type,"BIPHASIC")) {
+          if (!amp1Str || !dur1Str || !gapStr || !amp2Str || !dur2Str) {
+            Serial.println("ERR DEF code=BAD_ARG msg=\"amp1, dur1, gap, amp2, dur2 required\"");
+            continue;
+          }
+          uint32_t dur1_us=0, gap_us=0, dur2_us=0;
+          if (!parse_time_us(dur1Str,&dur1_us) || dur1_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"dur1 like 200us\""); continue; }
+          if (!parse_time_us(gapStr,&gap_us)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"gap like 50us or 0us\""); continue; }
+          if (!parse_time_us(dur2Str,&dur2_us) || dur2_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"dur2 like 200us\""); continue; }
+          int32_t amp1=0, amp2=0;
+          if (mode==0) {
+            if (!parse_voltage_mV(amp1Str,&amp1)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp1 for mode=V like 1000mV or 1V\""); continue; }
+            if (!parse_voltage_mV(amp2Str,&amp2)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp2 for mode=V like -1000mV or -1V\""); continue; }
+          } else {
+            if (!parse_current_uA(amp1Str,&amp1)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp1 for mode=I like 100uA\""); continue; }
+            if (!parse_current_uA(amp2Str,&amp2)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp2 for mode=I like -100uA\""); continue; }
+          }
+          def_wave_biphasic_square(slot,chMask,mode,amp1,dur1_us,gap_us,amp2,dur2_us,dout_override,dout_w_us);
+          continue;
+        }
+
+        if (streq(type,"GAUSS")) {
+          if (!ampStr) { Serial.println("ERR DEF code=BAD_ARG msg=\"amp required\""); continue; }
+          if (!durStr || !dtStr || !sigmaStr) { Serial.println("ERR DEF code=BAD_ARG msg=\"dur, dt, sigma required\""); continue; }
+          uint32_t dur_us=0, dt_us=0, sigma_us=0;
+          if (!parse_time_us(durStr,&dur_us) || dur_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"dur like 200ms\""); continue; }
+          if (!parse_time_us(dtStr,&dt_us) || dt_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"dt like 5ms\""); continue; }
+          if (!parse_time_us(sigmaStr,&sigma_us) || sigma_us==0) { Serial.println("ERR DEF code=BAD_UNIT msg=\"sigma like 40ms\""); continue; }
+          int32_t amp=0, vo=0;
+          if (mode==0) {
+            if (!parse_voltage_mV(ampStr,&amp)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp for mode=V like 7V or 7000mV\""); continue; }
+            if (voStr && !parse_voltage_mV(voStr,&vo)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"vo for mode=V like 0V or 500mV\""); continue; }
+          } else {
+            if (!parse_current_uA(ampStr,&amp)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"amp for mode=I like 200uA\""); continue; }
+            if (voStr && !parse_current_uA(voStr,&vo)) { Serial.println("ERR DEF code=BAD_UNIT msg=\"vo for mode=I like 0uA\""); continue; }
+          }
+          def_wave_gauss(slot,chMask,mode,dur_us,dt_us,amp,vo,sigma_us,dout_override,dout_w_us);
+          continue;
+        }
+
+        Serial.println("ERR DEF code=BAD_ARG msg=\"unknown type\"");
         continue;
       }
 

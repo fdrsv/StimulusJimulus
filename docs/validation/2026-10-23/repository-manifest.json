@@ -1,0 +1,85 @@
+{
+  "date": "2026-10-23",
+  "origin": "https://github.com/fdrsv/StimulusJimulus.git",
+  "branch": "main",
+  "tracking": "origin/main",
+  "original_remote_head": "1f57fd942de7f1a5c25a984efa0df60c9c616d61",
+  "original_history_commit_count": 19,
+  "pure_rename_commit": "ef3dcf06077290799bb14693d375f35bd1979f6d",
+  "canonical_matches_reviewed_vnext": true,
+  "old_version_folders_removed": true,
+  "bundled_library_and_four_attachments_unchanged": true,
+  "upstream_pdf_unchanged": true,
+  "canonical_target_build": {
+    "exit_code": 0,
+    "program_bytes": 68988,
+    "global_ram_bytes": 26580,
+    "record": "sync-target-build.txt"
+  },
+  "firmware_history_before_update_commit": [
+    "ef3dcf0 Move firmware to the stable StimulusJimulus sketch path",
+    "6c68f5c Moved stimJimParametricPulser from lab-wiki as subdirectory",
+    "c0ec887 DOUT added + LED fix",
+    "44ec460 Update stimJimParametricPulser.ino",
+    "3a6ff87 Added custom CLI with new commands",
+    "4362630 Implement hardcoded Gaussian waveform playback",
+    "b2780bf Add stimJimParametricPulser.ino file"
+  ],
+  "files": [
+    {
+      "path": "ino/StimulusJimulus/StimulusJimulus.ino",
+      "bytes": 59417,
+      "sha256": "a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114"
+    },
+    {
+      "path": "reference/attachments/stimjim_cli.CoolTermSettings",
+      "bytes": 3943,
+      "sha256": "764cd389b203f0a10b73e57ad9884e94e6fb9fb88e0d6e5e1b897c1e5bb15067"
+    },
+    {
+      "path": "reference/attachments/stimjim_parametricPulser_setup.md",
+      "bytes": 2748,
+      "sha256": "56f1efa749c4f35f57a262cba7a3e0304831a328a3942c6e8be0ed5b678e7bb7"
+    },
+    {
+      "path": "reference/attachments/stimJimParametricPulser(20261023-000645).ino",
+      "bytes": 51549,
+      "sha256": "3d0188098caa859588102c8a7c6e644c27b3156e4178f0346279d83abb7b3064"
+    },
+    {
+      "path": "reference/attachments/stimjimPulser_windows_setup.md",
+      "bytes": 3527,
+      "sha256": "066160c216a84384a2f1778e71e41a2dfe3f9d6e4421a1ef7d6e311e8e684445"
+    },
+    {
+      "path": "reference/SHA256SUMS.txt",
+      "bytes": 451,
+      "sha256": "b97cac13c5204c8d67f40fb92cae5cf2b80650010d03792d020527b8251a90c1"
+    },
+    {
+      "path": "reference/stimjim_cheatsheet_extended3.pdf",
+      "bytes": 217328,
+      "sha256": "d25f045c35cc626c694526de38aefe743a50bd60d49d524840202d3cf51d2aaf"
+    },
+    {
+      "path": "stimjim/keywords.txt",
+      "bytes": 916,
+      "sha256": "ba86b91156321a153ad42971cea6470682c609e81dbd780a85fecd59c62aca78"
+    },
+    {
+      "path": "stimjim/library.properties",
+      "bytes": 316,
+      "sha256": "f788652e9ff342abb8c27a358acac95417ddf9c00b7927b6bc3965d0cc7777b7"
+    },
+    {
+      "path": "stimjim/src/Stimjim.cpp",
+      "bytes": 8571,
+      "sha256": "282cf8c4abea4fa6961f30f1cea444d3f7eeae2eeea3acaf633c645bfb1eac3a"
+    },
+    {
+      "path": "stimjim/src/Stimjim.h",
+      "bytes": 4080,
+      "sha256": "19371fbbaacfc54d2c34aa9bf1188df6599c2f9f67676ad49b192a3e199c41cb"
+    }
+  ]
+}

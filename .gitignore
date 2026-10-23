@@ -1,0 +1,12 @@
+# Local recovery snapshots and generated Arduino outputs
+.local-backups/
+.build/
+build/
+*.elf
+*.hex
+*.eep
+*.o
+*.a
+*.d
+*.lst
+*.sym

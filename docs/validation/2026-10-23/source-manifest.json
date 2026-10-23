@@ -1,0 +1,105 @@
+{
+  "date": "2026-10-23",
+  "workspace": "C:\\Users\\fdrsv\\StimulusJimulus",
+  "git": "No .git metadata; git status, branch, and log fail: not a git repository.",
+  "files": [
+    {
+      "path": "ino/stimjimPulser/stimjimPulser.ino",
+      "bytes": 17909,
+      "lines": 447,
+      "sha256": "8b3753cecdfa25c479ba06b46e5f4d47ca43f13384e8d534b6880c7489002dce",
+      "crlf_lines": 0
+    },
+    {
+      "path": "ino/stimjimPulser_step1/stimjimPulser_step1.ino",
+      "bytes": 19584,
+      "lines": 497,
+      "sha256": "ccd584ab657bc630bf6b100402c37428fcb7083600fa56afe941542623fb3126",
+      "crlf_lines": 0
+    },
+    {
+      "path": "ino/stimjimPulser_step2/stimjimPulser_step2.ino",
+      "bytes": 33186,
+      "lines": 881,
+      "sha256": "d50920ad961f202d08071e6c406732906c4dbc1863ae14cd01972ce9af5dc0dc",
+      "crlf_lines": 0
+    },
+    {
+      "path": "ino/stimjimPulser_step3/stimjimPulser_step3.ino",
+      "bytes": 40556,
+      "lines": 1117,
+      "sha256": "b3d76c31707b8ac6c146dcb70d57d83107e9792d3b567ce198110cc06ce06429",
+      "crlf_lines": 0
+    },
+    {
+      "path": "ino/stimjimPulser_step4/stimjimPulser_step4.ino",
+      "bytes": 50243,
+      "lines": 1345,
+      "sha256": "b54b1e4e649a7f7a5539762556b4713aa0e6eeb2b88922efeea7e823993ecd4b",
+      "crlf_lines": 0
+    },
+    {
+      "path": "ino/StimulusJimulus_vNext_biphasic_trainImmediate/StimulusJimulus_vNext_biphasic_trainImmediate.ino",
+      "bytes": 59417,
+      "lines": 1587,
+      "sha256": "a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114",
+      "crlf_lines": 0
+    },
+    {
+      "path": "reference/attachments/stimjim_cli.CoolTermSettings",
+      "bytes": 3943,
+      "lines": 147,
+      "sha256": "764cd389b203f0a10b73e57ad9884e94e6fb9fb88e0d6e5e1b897c1e5bb15067",
+      "crlf_lines": 147
+    },
+    {
+      "path": "reference/attachments/stimjim_parametricPulser_setup.md",
+      "bytes": 2748,
+      "lines": 77,
+      "sha256": "56f1efa749c4f35f57a262cba7a3e0304831a328a3942c6e8be0ed5b678e7bb7",
+      "crlf_lines": 77
+    },
+    {
+      "path": "reference/attachments/stimJimParametricPulser(20261023-000645).ino",
+      "bytes": 51549,
+      "lines": 1345,
+      "sha256": "3d0188098caa859588102c8a7c6e644c27b3156e4178f0346279d83abb7b3064",
+      "crlf_lines": 1345
+    },
+    {
+      "path": "reference/attachments/stimjimPulser_windows_setup.md",
+      "bytes": 3527,
+      "lines": 88,
+      "sha256": "066160c216a84384a2f1778e71e41a2dfe3f9d6e4421a1ef7d6e311e8e684445",
+      "crlf_lines": 88
+    },
+    {
+      "path": "stimjim/keywords.txt",
+      "bytes": 916,
+      "lines": 40,
+      "sha256": "ba86b91156321a153ad42971cea6470682c609e81dbd780a85fecd59c62aca78",
+      "crlf_lines": 0
+    },
+    {
+      "path": "stimjim/library.properties",
+      "bytes": 316,
+      "lines": 10,
+      "sha256": "f788652e9ff342abb8c27a358acac95417ddf9c00b7927b6bc3965d0cc7777b7",
+      "crlf_lines": 0
+    },
+    {
+      "path": "stimjim/src/Stimjim.cpp",
+      "bytes": 8571,
+      "lines": 272,
+      "sha256": "282cf8c4abea4fa6961f30f1cea444d3f7eeae2eeea3acaf633c645bfb1eac3a",
+      "crlf_lines": 0
+    },
+    {
+      "path": "stimjim/src/Stimjim.h",
+      "bytes": 4080,
+      "lines": 116,
+      "sha256": "19371fbbaacfc54d2c34aa9bf1188df6599c2f9f67676ad49b192a3e199c41cb",
+      "crlf_lines": 0
+    }
+  ]
+}
