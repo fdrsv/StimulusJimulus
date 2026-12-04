@@ -4,11 +4,11 @@ StimulusJimulus is a deterministic electrical-stimulation firmware project for t
 
 ## Source and scope
 
-- For substantial firmware work or a new session, read `docs/HANDOFF.md` and `docs/SOURCE_AUDIT.md`; use `docs/BUILD_AND_TEST.md` for builds and bench work, and `docs/CONTINUOUS_MODE.md` for NI-DAQ following.
+- For substantial firmware work or a new session, read `docs/HANDOFF.md`, `docs/SOURCE_AUDIT.md`, and `docs/REMAINING_ISSUES.md`. Use `docs/DISCRETE_MODE.md` or `docs/FOLLOW_BENCH.md` for the selected target, `docs/BUILD_AND_TEST.md` for builds, `docs/BENCH_RESULTS.md` for evidence, and `docs/CONTINUOUS_MODE.md` for future NI-DAQ experiment decisions.
 - The supplied baseline is `reference/attachments/stimJimParametricPulser(20261023-000645).ino`. It lacks changes earlier assistant messages claimed were implemented. Do not treat chat claims, proposed commands, or this project name as proof of implementation.
 - Inspect the actual local checkout, applicable instructions, canonical sketch, hardware library, and current branch/commit. Preserve later work if it exists; the reference attachment is not a request to revert it.
 - The 2026-10-23 reconciliation identifies `ino/StimulusJimulus/StimulusJimulus.ino` as the current local development sketch and `stimjim/` as the bundled hardware library. See `docs/SOURCE_AUDIT.md` for identities and validation limits; the reference attachment describes an older implementation.
-- The repository is now `https://github.com/fdrsv/StimulusJimulus`, with local `main` tracking `origin/main`. The original history was fetched from `1f57fd942de7f1a5c25a984efa0df60c9c616d61`; a pure rename preserves sketch ancestry. Recheck branch/commit/dirty state in each session; the flashed revision is still unknown.
+- The repository is `https://github.com/fdrsv/StimulusJimulus`, with local `main` tracking `origin/main`. The original history was fetched from `1f57fd942de7f1a5c25a984efa0df60c9c616d61`; a pure rename preserves sketch ancestry. The 2026-12-04 reconciliation publishes two separate-purpose sketches and a new-chat handoff. Recheck branch/commit/dirty state in each session; the user's bench upload is reported, but the exact flashed revision is unknown.
 - Keep reference attachments unchanged and outside the canonical sketch directory. Use Git history for revisions of the active sketch instead of accumulating numbered copies.
 
 ## Engineering expectations
@@ -18,7 +18,7 @@ StimulusJimulus is a deterministic electrical-stimulation firmware project for t
 - Use bounded buffers and measured memory/timer budgets. Check the full serialized EEPROM image against actual capacity, including header and overrides.
 - Require explicit units and output mode for new definitions; validate full numeric syntax, finite/range-safe values, representable DAC codes, waveform occupancy, and referenced definitions before publishing runtime state.
 - Treat independent channels as separate execution state and output ownership. Channel selection alone does not supply independence; shared grounding, buffers, SPI access, timers, markers, and active edits all need consideration.
-- Distinguish digital trigger input from possible ADC capability. Neither the current development sketch nor the attached baseline implements FOLLOW or strict pre-armed FIRE.
+- Distinguish digital trigger input from ADC capability. The regular sketch and attachment do not implement FOLLOW or strict pre-armed FIRE. The separate `ino/StimulusJimulusFollowBench/` target implements limited resistor-load voltage following; see `docs/FOLLOW_BENCH.md`. Do not treat that bench firmware as experiment-ready following.
 - Do not choose continuous DC reproduction versus pulse modulation, remove a baseline, or add recovery phases silently. Those choices change the experiment; see the open questions in `CONTINUOUS_MODE.md`.
 
 ## Evidence and continuation

@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-23",
+  "evidence_type": "User report and pasted serial output; no independent device access or scope capture",
+  "equipment": {
+    "stimulator": "Original Teensy 3.5 StimJim target assumed from project; physical revision unverified",
+    "scope": "Keysight DSOX1204G",
+    "probes": "Passive probes only; exact model/attenuation unknown",
+    "connection": "User reports SJ connected via USB and bench firmware uploaded; flashed source/binary hash unverified",
+    "load": "Latest instructions allow no external resistor for initial HOLD voltage check; actual wiring/load unverified",
+    "grounding": "Proposed single passive probe with tip on OUT0 center and clip on its isolated return, intentionally earth-referencing that return; actual attachment unverified",
+    "ni_and_electrodes": "Instructions require disconnected for initial HOLD test; physical connections not independently verified",
+    "ni_connector_block": "BNC-2110",
+    "ni_output_connector": "Physical AO1 BNC jack",
+    "ni_daq_model": "Unknown: BNC-2110 is the connector block, not the acquisition/output device"
+  },
+  "reported_observation": "Initial HOLD display issue was followed by user reports that operation works and shutdown passed; no scope captures or numerical voltage measurements supplied",
+  "serial_transcript": [
+    "STATUS",
+    "OK STATUS state=IDLE output_enabled=0 last_fault=NONE last_stop_reason=COMMAND elapsed_ms=0 samples=0 callbacks=0 adc_min=NA adc_max=NA rail_low=0 rail_high=0 adc_misses=0 adc_start_failures=0 timer_failures=0 overruns=0 max_callback_us=0.000 max_tick_gap_us=0.000 timing=OFF last_applied_dac=0",
+    "HOLD voltage=0V",
+    "OK HOLD voltage=0V",
+    "STOP",
+    "OK STOP",
+    "HOLD voltage=1.65V",
+    "OK HOLD voltage=1.65V",
+    "STATUS",
+    "OK STATUS state=HOLD output_enabled=1 last_fault=NONE last_stop_reason=COMMAND elapsed_ms=6685 samples=0 callbacks=0 adc_min=NA adc_max=NA rail_low=0 rail_high=0 adc_misses=0 adc_start_failures=0 timer_failures=0 overruns=0 max_callback_us=0.000 max_tick_gap_us=0.000 timing=OFF last_applied_dac=3607"
+  ],
+  "interpretation": {
+    "command_path": "HOLD was accepted and code 3607 was commanded, nominally 1.6498418 V at 0.4574 mV/code",
+    "zero_sampling_counters": "Expected for HOLD; ADC and sample timer are stopped",
+    "status_limit": "output_enabled and last_applied_dac are software state, not measured analog-output readback",
+    "historical_stop_reason": "COMMAND may remain visible during HOLD; it is the previous stop reason",
+    "hardware_acceptance": "Initial function and shutdown reported passed by user; complete FOLLOW, loaded performance, noise and timing acceptance remain pending"
+  },
+  "next_checks": [
+    "Identify underlying DAQ device and confirm physical AO1-to-LabVIEW channel mapping and actual AO update rate",
+    "Measure NI AO1 on scope before connecting SJ; proposed first waveform is 10 Hz triangle, 0.2-3.0 V (offset 1.6 V, peak amplitude 1.4 V), to leave ADC rail headroom",
+    "Verify NI extrema and task start/stop behavior remain within 0-3.3 V",
+    "With SJ STOP and NI at 0 V, connect AO1 BNC to SJ IN0; measure SJ OUT0 using same intentionally earth-referenced passive-probe configuration",
+    "Start verified NI triangle, run FOLLOW with TIMING OFF, retain scope capture and full STATUS; confirm sample progression and fault/timing counters",
+    "Add approximately 5.1 kohm dummy load before loaded performance/noise comparisons; floating/proper differential measurement remains separate work"
+  ],
+  "unperformed_or_unverified": [
+    "Exact flashed binary identity",
+    "Numerical physical HOLD voltage and raw scope captures",
+    "STOP/timeout waveforms or measured delay (user-reported pass only)",
+    "NI physical voltage range, task transients, DAQ model and AO timing",
+    "NI input/FOLLOW test",
+    "Loaded output behavior, noise, transfer, latency and callback timing measurements",
+    "Electrode or biological validation"
+  ],
+  "subsequent_user_reports": [
+    {
+      "message": "works!",
+      "context": "HOLD display/scope troubleshooting",
+      "measurement_details": "Not supplied; cause of display issue not identified"
+    },
+    {
+      "message": "shutdown passed as well. let's add the nidaq input and send the triangle wave",
+      "context": "STOP and 30-second timeout instructions",
+      "interpretation": "Shutdown checks reported passed; no raw scope/timing evidence provided"
+    },
+    {
+      "message": "bnc-=2110, AO1",
+      "interpretation": "BNC-2110 connector block, physical AO1 jack; underlying DAQ model and AO timing not identified"
+    }
+  ]
+}

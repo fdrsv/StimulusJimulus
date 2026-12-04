@@ -1,0 +1,64 @@
+[
+  {
+    "command": [
+      "C:\\Users\\fdrsv\\AppData\\Local\\Programs\\Arduino IDE\\resources\\app\\lib\\backend\\resources\\arduino-cli.exe",
+      "version"
+    ],
+    "exit_code": 0,
+    "log": "cli-version.txt"
+  },
+  {
+    "command": [
+      "C:\\Users\\fdrsv\\AppData\\Local\\Arduino15\\packages\\teensy\\tools\\teensy-compile\\11.3.1\\arm\\bin\\arm-none-eabi-g++.exe",
+      "--version"
+    ],
+    "exit_code": 0,
+    "log": "compiler-version.txt"
+  },
+  {
+    "command": [
+      "C:\\Users\\fdrsv\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\tests\\run_follow_bench_host.py"
+    ],
+    "exit_code": 0,
+    "log": "follow-host.txt"
+  },
+  {
+    "command": [
+      "C:\\Users\\fdrsv\\AppData\\Local\\Programs\\Arduino IDE\\resources\\app\\lib\\backend\\resources\\arduino-cli.exe",
+      "compile",
+      "--config-file",
+      "C:\\Users\\fdrsv\\.arduinoIDE\\arduino-cli.yaml",
+      "--fqbn",
+      "teensy:avr:teensy35:usb=serial,speed=120,opt=o2std,keys=en-us",
+      "--library",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\stimjim",
+      "--build-property",
+      "recipe.hooks.postbuild.1.pattern=",
+      "--build-path",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\.build\\reconcile-2026-12-04\\discrete",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\ino\\StimulusJimulus"
+    ],
+    "exit_code": 0,
+    "log": "discrete-target.txt"
+  },
+  {
+    "command": [
+      "C:\\Users\\fdrsv\\AppData\\Local\\Programs\\Arduino IDE\\resources\\app\\lib\\backend\\resources\\arduino-cli.exe",
+      "compile",
+      "--config-file",
+      "C:\\Users\\fdrsv\\.arduinoIDE\\arduino-cli.yaml",
+      "--fqbn",
+      "teensy:avr:teensy35:usb=serial,speed=120,opt=o2std,keys=en-us",
+      "--library",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\stimjim",
+      "--build-property",
+      "recipe.hooks.postbuild.1.pattern=",
+      "--build-path",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\.build\\reconcile-2026-12-04\\follow",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\ino\\StimulusJimulusFollowBench"
+    ],
+    "exit_code": 0,
+    "log": "follow-target.txt"
+  }
+]

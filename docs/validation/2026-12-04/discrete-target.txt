@@ -1,0 +1,7 @@
+Command: "C:\Users\fdrsv\AppData\Local\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" compile --config-file C:\Users\fdrsv\.arduinoIDE\arduino-cli.yaml --fqbn teensy:avr:teensy35:usb=serial,speed=120,opt=o2std,keys=en-us --library C:\Users\fdrsv\StimulusJimulus\stimjim --build-property recipe.hooks.postbuild.1.pattern= --build-path C:\Users\fdrsv\StimulusJimulus\.build\reconcile-2026-12-04\discrete C:\Users\fdrsv\StimulusJimulus\ino\StimulusJimulus
+
+WARNING: library Stimjim claims to run on teensy architecture(s) and may be incompatible with your current board which runs on avr architecture(s).
+Sketch uses 68988 bytes (13%) of program storage space. Maximum is 524288 bytes.
+Global variables use 26580 bytes (10%) of dynamic memory, leaving 235556 bytes for local variables. Maximum is 262136 bytes.
+
+Exit code: 0

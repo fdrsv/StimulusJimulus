@@ -4,6 +4,8 @@
 
 Reviewed **2026-10-23** in `C:/Users/fdrsv/StimulusJimulus`. This audit now describes the local development sketch. The earlier audit described only the unchanged reference attachment. Source comparison supersedes its absent-feature conclusions for the current sketch; historical attachment conclusions remain valid for that file.
 
+**Publication reconciliation, 2026-12-04:** the regular sketch/library hashes still match this audit, so A1-A9 remain open. Both targets compiled again; FOLLOW host checks passed, and user-reported bench upload/HOLD/shutdown are now separated from unperformed FOLLOW/noise/timing measurements. See [DISCRETE_MODE.md](DISCRETE_MODE.md), [REMAINING_ISSUES.md](REMAINING_ISSUES.md), [BENCH_RESULTS.md](BENCH_RESULTS.md), and the [current check record](validation/2026-12-04/reconciliation.json). This publication does not claim repairs to the regular engine.
+
 | Role | Path | Raw identity |
 | --- | --- | --- |
 | Current development sketch | `ino/StimulusJimulus/StimulusJimulus.ino` | 59,417 bytes; 1,587 LF lines; SHA-256 `a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114` |
@@ -17,6 +19,8 @@ At the initial reconciliation this folder had no Git metadata. Repository sync t
 All six pre-sync local sketches, library files, and four attachments are fingerprinted in the historical [source-manifest.json](validation/2026-10-23/source-manifest.json). The former stock/step1-step3 files had earlier interfaces/features; step4 and the reference normalize to identical code except two comment labels. Repository sync removed those separate sketch folders and the version-suffixed vNext folder after verifying their exact bytes against the ignored pre-sync ZIP. Current paths/hashes are in [repository-manifest.json](validation/2026-10-23/repository-manifest.json). The reference attachment remains byte-identical and outside the canonical sketch directory. Upstream setup/profile duplicates are consolidated into the matching reference attachments, and the upstream cheatsheet PDF is preserved under `reference/`.
 
 Line references below are one-based in the current sketch unless a library/core path is named. Use symbols if the source changes.
+
+**Separate bench addition, 2026-10-23:** `ino/StimulusJimulusFollowBench/` now implements limited analog voltage following and HOLD measurements on a resistor load. This audit and its absence/fault findings refer to the unchanged **regular** sketch. The bench target has separate parser/state/timers and does not repair A1-A9 in the regular firmware. See [FOLLOW_BENCH.md](FOLLOW_BENCH.md) for its behavior, software checks, and unperformed hardware validation.
 
 ## Capability reconciliation
 
@@ -114,7 +118,7 @@ The library is now available for inspection. `StimJim::begin()` calls ADC and cu
 - Bundled `Stimjim.h:46-49` defines **IN0=22, IN1=23, LED0=21, LED1=20**. The sketch includes it before its fallback macros, so the fallback IN0=2/IN1=3 and LED0=13/LED1=14 are not used in this build.
 - DOUT is explicitly Teensy pin 15 at sketch line 45. GPIO10-to-pin-15 and GPIO11-to-pin-14 remain historical user mappings, not new wiring measurements.
 - Library `readAdc(channel, line)` monitors output voltage/current sense through the external ADC (header 81-83; source 140 onward). Its bipolar monitor ranges do not establish a permissible external-BNC command range.
-- Analog capability of the BNC-connected MCU pins and the physical board mapping still need hardware confirmation for following. Digital edge handling is the only current input engine.
+- In the regular sketch, digital edge handling is the only input engine. The separate bench target uses ADC0 on IN0 pin 22/A8; actual FOLLOW peripheral/wiring/transfer acceptance still needs captures and STATUS evidence. HOLD does not exercise that input path.
 - `library.properties` uses `architectures=teensy`, while the installed Teensy package FQBN uses architecture `avr`; CLI emits a compatibility metadata warning. With the explicit bundled library, compilation nevertheless succeeds. This is not a generic AVR hardware compatibility claim.
 
 ## Checks and limits

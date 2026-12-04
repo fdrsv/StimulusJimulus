@@ -1,0 +1,9 @@
+Command: C:\Users\fdrsv\AppData\Local\Arduino15\packages\teensy\tools\teensy-compile\11.3.1\arm\bin\arm-none-eabi-g++.exe --version
+
+arm-none-eabi-g++.exe (Arm GNU Toolchain 11.3.Rel1) 11.3.1 20220712
+Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+
+Exit code: 0

@@ -1,0 +1,321 @@
+{
+  "date": "2026-10-23",
+  "base_commit": "a74b527035291cb1b83cdd54df41b08d8ae289cb",
+  "branch": "main",
+  "source_status": "Uncommitted working-tree addition; hashes below identify the compiled source. No upload or commit performed by this implementation.",
+  "toolchain": {
+    "arduino_cli": "1.3.1 (08ff7e2b)",
+    "teensy_package": "1.60.0",
+    "arm_gcc": "11.3.1 20220712 (11.3.Rel1)",
+    "adc": "9.1",
+    "stimjim_metadata": "0.17",
+    "host_frontend": "Zig 0.15.2 (ignored local installation)",
+    "fqbn": "teensy:avr:teensy35:usb=serial,speed=120,opt=o2std,keys=en-us"
+  },
+  "build_environment": {
+    "ARDUINO_BUILD_CACHE_PATH": "C:\\Users\\fdrsv\\StimulusJimulus\\.build\\arduino-cache",
+    "postbuild_loader_hook": "disabled",
+    "upload": false
+  },
+  "bench_target": {
+    "exit_code": 0,
+    "program_bytes": 49996,
+    "global_ram_bytes": 5460,
+    "log": "target-build.txt",
+    "command": [
+      "C:/Users/fdrsv/AppData/Local/Programs/Arduino IDE/resources/app/lib/backend/resources/arduino-cli.exe",
+      "compile",
+      "--config-file",
+      "C:/Users/fdrsv/.arduinoIDE/arduino-cli.yaml",
+      "--fqbn",
+      "teensy:avr:teensy35:usb=serial,speed=120,opt=o2std,keys=en-us",
+      "--library",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\stimjim",
+      "--build-property",
+      "recipe.hooks.postbuild.1.pattern=",
+      "--build-path",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\.build\\follow-bench-target",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\ino\\StimulusJimulusFollowBench"
+    ],
+    "hex": {
+      "path": ".build/follow-bench-target/StimulusJimulusFollowBench.ino.hex",
+      "bytes": 140680,
+      "sha256": "606f5ae99551aa576da76d01e4b3ca181d535c2fa3a130f9be314e1fbbf83acd"
+    }
+  },
+  "regular_target": {
+    "exit_code": 0,
+    "program_bytes": 68988,
+    "global_ram_bytes": 26580,
+    "log": "regular-build.txt",
+    "command": [
+      "C:/Users/fdrsv/AppData/Local/Programs/Arduino IDE/resources/app/lib/backend/resources/arduino-cli.exe",
+      "compile",
+      "--config-file",
+      "C:/Users/fdrsv/.arduinoIDE/arduino-cli.yaml",
+      "--fqbn",
+      "teensy:avr:teensy35:usb=serial,speed=120,opt=o2std,keys=en-us",
+      "--library",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\stimjim",
+      "--build-property",
+      "recipe.hooks.postbuild.1.pattern=",
+      "--build-path",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\.build\\follow-bench-regular-check",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\ino\\StimulusJimulus"
+    ],
+    "hex": {
+      "path": ".build/follow-bench-regular-check/StimulusJimulus.ino.hex",
+      "bytes": 194125,
+      "sha256": "8137a7e0dc188e1386d0a3cc656155bba70ab48670d3b6a7a47bda56d826f234"
+    }
+  },
+  "build_warning": "Stimjim metadata declares teensy while package architecture is avr; explicit library compiles for selected Teensy target.",
+  "host": {
+    "exit_code": 0,
+    "checks": 24790,
+    "log": "host-tests.txt",
+    "command": [
+      "python",
+      "tests/run_follow_bench_host.py"
+    ],
+    "scope": "Actual production engine/parser with fake hardware; not hardware validation",
+    "first_attempt": "host-tests-first-attempt.txt: incorrect Zig version flag, failed before compilation, then corrected"
+  },
+  "preservation": {
+    "matches_HEAD_for_regular_library_reference": true,
+    "matches_prior_manifest": [
+      {
+        "path": "ino/StimulusJimulus/StimulusJimulus.ino",
+        "sha256": "a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "reference/attachments/stimjim_cli.CoolTermSettings",
+        "sha256": "764cd389b203f0a10b73e57ad9884e94e6fb9fb88e0d6e5e1b897c1e5bb15067",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "reference/attachments/stimjim_parametricPulser_setup.md",
+        "sha256": "56f1efa749c4f35f57a262cba7a3e0304831a328a3942c6e8be0ed5b678e7bb7",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "reference/attachments/stimJimParametricPulser(20261023-000645).ino",
+        "sha256": "3d0188098caa859588102c8a7c6e644c27b3156e4178f0346279d83abb7b3064",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "reference/attachments/stimjimPulser_windows_setup.md",
+        "sha256": "066160c216a84384a2f1778e71e41a2dfe3f9d6e4421a1ef7d6e311e8e684445",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "reference/SHA256SUMS.txt",
+        "sha256": "b97cac13c5204c8d67f40fb92cae5cf2b80650010d03792d020527b8251a90c1",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "reference/stimjim_cheatsheet_extended3.pdf",
+        "sha256": "d25f045c35cc626c694526de38aefe743a50bd60d49d524840202d3cf51d2aaf",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "stimjim/keywords.txt",
+        "sha256": "ba86b91156321a153ad42971cea6470682c609e81dbd780a85fecd59c62aca78",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "stimjim/library.properties",
+        "sha256": "f788652e9ff342abb8c27a358acac95417ddf9c00b7927b6bc3965d0cc7777b7",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "stimjim/src/Stimjim.cpp",
+        "sha256": "282cf8c4abea4fa6961f30f1cea444d3f7eeae2eeea3acaf633c645bfb1eac3a",
+        "matches_prior_manifest": true
+      },
+      {
+        "path": "stimjim/src/Stimjim.h",
+        "sha256": "19371fbbaacfc54d2c34aa9bf1188df6599c2f9f67676ad49b192a3e199c41cb",
+        "matches_prior_manifest": true
+      }
+    ]
+  },
+  "software_checks": {
+    "git_diff_check": "PASS",
+    "new_text_trailing_whitespace": "PASS",
+    "local_markdown_links_checked": 61,
+    "broken_links": [],
+    "all_4096_adc_codes_checked": true,
+    "fault_injection": [
+      "ADC pending",
+      "ADC start before/after first tick",
+      "ADC invalid result",
+      "setup",
+      "sample timer allocation",
+      "run timer allocation including HOLD",
+      "callback overrun",
+      "fault acknowledgment",
+      "pending callback after STOP",
+      "DWT wrap"
+    ]
+  },
+  "dependency_header_evidence": [
+    "C:\\Users\\fdrsv\\StimulusJimulus\\stimjim\\src/Stimjim.h",
+    "C:\\Users\\fdrsv\\AppData\\Local\\Arduino15\\packages\\teensy\\hardware\\avr\\1.60.0\\libraries\\ADC/ADC.h",
+    "C:\\Users\\fdrsv\\AppData\\Local\\Arduino15\\packages\\teensy\\hardware\\avr\\1.60.0\\libraries\\ADC/ADC_Module.h",
+    "C:\\Users\\fdrsv\\StimulusJimulus\\.build\\follow-bench-target\\sketch\\FollowBenchCore.h"
+  ],
+  "source_files": [
+    {
+      "path": "ino/StimulusJimulusFollowBench/FollowBenchCore.h",
+      "bytes": 12904,
+      "sha256": "d202786377b129fdd82b8f624cc058062100c54620cf7b2d7b4fcc30391ada95"
+    },
+    {
+      "path": "ino/StimulusJimulusFollowBench/StimulusJimulusFollowBench.ino",
+      "bytes": 9180,
+      "sha256": "5c504aead1450338efdf4d4452829046cc52986a3ff774d80ce6e12e8381d46a"
+    },
+    {
+      "path": "tests/follow_bench_host.cpp",
+      "bytes": 10785,
+      "sha256": "4f3855e0e99affa87d4d8e368d9a766d25dc848250f0c4a23c3cbc0e87672291"
+    },
+    {
+      "path": "tests/run_follow_bench_host.py",
+      "bytes": 1963,
+      "sha256": "41968242b167e1ebbdd5973e66e00cd127eb0f73bb1ae7a87095837bc612052f"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 3913,
+      "sha256": "70d480d057c5cf518cebd53530d562f0fc6a4e8a263c9891031a4d1eb6f89cc5"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3553,
+      "sha256": "285dbaa0723595ccdad4fe0d1a43efdd729fdc8de4b0e424c2bb7624ffc52c35"
+    },
+    {
+      "path": "START_HERE.md",
+      "bytes": 4707,
+      "sha256": "7964aa5baf1b7836f9fb2bdea6709c8eb511cf740e27e95b7ed5476605634f09"
+    },
+    {
+      "path": "docs/BUILD_AND_TEST.md",
+      "bytes": 13798,
+      "sha256": "b136b6d0177b598c3faa0509f0cc3576df23170890aaa350ab4202b8c5eb18dc"
+    },
+    {
+      "path": "docs/CONTINUOUS_MODE.md",
+      "bytes": 9764,
+      "sha256": "dcf10c89fceac921d9b64f19fd3a8e810405755e40b4ec33eb32e9772b1e12ec"
+    },
+    {
+      "path": "docs/FOLLOW_BENCH.md",
+      "bytes": 13772,
+      "sha256": "faebffecdf67dc65f4750a5f5c068de1faccd317ca2d4a05b8f049709e1eb929"
+    },
+    {
+      "path": "docs/HANDOFF.md",
+      "bytes": 12034,
+      "sha256": "7fc54339eadde00f4b1abb13d07e1eecca3258447380da66b3a219794c85e3a9"
+    },
+    {
+      "path": "docs/LOCAL_CODEX_START.md",
+      "bytes": 5323,
+      "sha256": "033283177a231ed73313f7e2e35e5a85fa6aa0aa72c02d723055716cc4aa6d8b"
+    },
+    {
+      "path": "docs/SOURCE_AUDIT.md",
+      "bytes": 17779,
+      "sha256": "b4b9fde047db6f8a356579e423d7cda6b689c5618d72d76f94b9799e48e7bc1f"
+    }
+  ],
+  "installed_dependency_files": [
+    {
+      "path": "libraries/ADC/library.properties",
+      "bytes": 341,
+      "sha256": "0398314c5de9d10f0b837e25dc1adea1942e5de3377f8e6d72d38f088105d6b1"
+    },
+    {
+      "path": "libraries/ADC/ADC.h",
+      "bytes": 25409,
+      "sha256": "aa021190806f668254862d9a4426861a31dc057c95ddd90bd883806f20e7b18d"
+    },
+    {
+      "path": "libraries/ADC/ADC.cpp",
+      "bytes": 42003,
+      "sha256": "5d2b0a87fff48ce5886fdd4da8528e373e2f2c441362a351fe4c10246e94af24"
+    },
+    {
+      "path": "libraries/ADC/ADC_Module.h",
+      "bytes": 26724,
+      "sha256": "a52fd373e43e5585b9f3beef6356e95f958f4a970c1db0ff1c03f179a2081735"
+    },
+    {
+      "path": "libraries/ADC/ADC_Module.cpp",
+      "bytes": 53306,
+      "sha256": "1ddda9ebc487e7a3e751b164073f488f1f182abc9c0b02fe15edd0c748d943d9"
+    },
+    {
+      "path": "libraries/ADC/settings_defines.h",
+      "bytes": 26728,
+      "sha256": "49db8f25b92e9f6f0d8b6809be8630fec8149d86861fe5759de63cf91100df77"
+    },
+    {
+      "path": "libraries/SPI/SPI.h",
+      "bytes": 49399,
+      "sha256": "6a674ff08daa067b643398bd3b9d548a0c2605a4b7666e73430ca4e78270a1ba"
+    },
+    {
+      "path": "cores/teensy3/IntervalTimer.h",
+      "bytes": 4781,
+      "sha256": "0bcea4b6582b264306a631d6e99cef9a5e53cb151954b2a89d89ddf252a7c903"
+    },
+    {
+      "path": "cores/teensy3/IntervalTimer.cpp",
+      "bytes": 3889,
+      "sha256": "e4f26a02b5d0dd23f1c46e15e94e005c76df951bbae2ce118ed35a042be38291"
+    },
+    {
+      "path": "cores/teensy3/core_pins.h",
+      "bytes": 85552,
+      "sha256": "a2bd35fcbab01702fd1f20876705fc4d7d822f2a74546b49d23cf8854d8dcfe2"
+    },
+    {
+      "path": "cores/teensy3/pins_teensy.c",
+      "bytes": 44514,
+      "sha256": "8958c544a8595a7e3662c0365c84c155dd18a4bb37e32a87a4ff8d68a5870de7"
+    },
+    {
+      "path": "boards.txt",
+      "bytes": 95353,
+      "sha256": "0c888261df3c6eac18d7023fd4d8dcd09f39a137f33b2bebc1a1f2398f02f132"
+    },
+    {
+      "path": "platform.txt",
+      "bytes": 8025,
+      "sha256": "f4dd48c4327ca1e72a07f46cce4d15485484fc99f7219fc50279784342fa94f3"
+    }
+  ],
+  "source_review_notes": [
+    "Runtime elapsed reporting uses millis() rather than core micros(), which unconditionally enables IRQs.",
+    "ADC calibration/configuration occurs only in setup; startSingleRead in-use/calibration paths are excluded by dedicated ADC ownership and prechecks.",
+    "No SPI usingInterrupt registration; SPI interrupt-mask path is not active. Both timers use equal priority; command transitions use saved/restored PRIMASK.",
+    "SPI hardware polling may hang; callback overrun handling only runs after the driver returns.",
+    "Bundled output-mode GPIO writes pass through intermediate modes; analog enable/grounding transients require separate bench captures."
+  ],
+  "unperformed": [
+    "flashing",
+    "real ADC conversion duration",
+    "callback budget and update-rate bench measurement",
+    "STOP and 30-second timeout hardware captures",
+    "NI range/reset-overshoot verification",
+    "noise/transfer/latency measurements",
+    "hardware acceptance",
+    "biological validation"
+  ],
+  "next_action": "Verify NI voltage and reset overshoot, then commission the resistor/differential-probe bench per docs/FOLLOW_BENCH.md; no electrodes."
+}

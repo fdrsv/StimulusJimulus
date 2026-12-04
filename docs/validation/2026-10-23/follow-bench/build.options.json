@@ -1,0 +1,10 @@
+{
+  "additionalFiles": "..\\..",
+  "builtInLibrariesFolders": "C:\\Users\\fdrsv\\AppData\\Local\\Arduino15\\libraries",
+  "compiler.optimization_flags": "",
+  "customBuildProperties": "recipe.hooks.postbuild.1.pattern=",
+  "fqbn": "teensy:avr:teensy35:usb=serial,speed=120,opt=o2std,keys=en-us",
+  "hardwareFolders": "c:\\Users\\fdrsv\\AppData\\Local\\Arduino15\\packages",
+  "otherLibrariesFolders": "c:\\Users\\fdrsv\\OneDrive\\Documents\\Arduino\\libraries",
+  "sketchLocation": "C:\\Users\\fdrsv\\StimulusJimulus\\ino\\StimulusJimulusFollowBench"
+}

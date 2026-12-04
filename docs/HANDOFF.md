@@ -1,78 +1,61 @@
 # StimulusJimulus project handoff
 
-## Purpose and authority
+Current reconciliation: **2026-12-04**. This file supersedes earlier current-status summaries while preserving dated validation snapshots. The publication adds the existing FOLLOW bench implementation/tests and reconciled documentation; it does not change the reviewed regular firmware, hardware library, or immutable references.
 
-Build a deterministic, human-readable stimulation engine for neuroscience experiments on original Teensy 3.5 StimJim hardware. Reliability and explicit timing take priority over features. Preserve the `StimJim`/`Stimjim` hardware-library API names.
+## Repository, targets and identities
 
-**Current reconciliation: 2026-10-23.** The original notes accurately described the supplied reference attachment, but several statements were stale for this local workspace. Direct comparison found a later development sketch containing the approved pulse/CLI changes. Source controls implementation status; neither chat claims nor a banner establishes successful validation.
+Repository: `https://github.com/fdrsv/StimulusJimulus.git`. Work on local `main` tracking `origin/main`. Fetch and push-access dry run succeeded; the starting local/remote head was `a74b527035291cb1b83cdd54df41b08d8ae289cb`. Use `git log -1` for the commit containing this handoff; do not confuse the software publication with the board's flashed identity.
 
-| Item | Current evidence |
+| Item | Source / identity |
 | --- | --- |
-| Development sketch | `ino/StimulusJimulus/StimulusJimulus.ino` |
-| Sketch identity | 59,417 bytes; 1,587 LF-terminated lines; SHA-256 `a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114` |
-| Historical attachment | `reference/attachments/stimJimParametricPulser(20261023-000645).ino`; 51,549 bytes; 1,345 CRLF-terminated lines; SHA-256 `3d0188098caa859588102c8a7c6e644c27b3156e4178f0346279d83abb7b3064` |
-| Hardware library | Bundled `stimjim/src/Stimjim.h` and `.cpp`; metadata version 0.17, hardware v0.17; hashes in SOURCE_AUDIT.md |
-| Git and flash identity | `https://github.com/fdrsv/StimulusJimulus`; `main` tracks `origin/main`. Fetched base `1f57fd942de7f1a5c25a984efa0df60c9c616d61` has 19 commits; pure rename `ef3dcf0` preserves sketch ancestry. Use Git for current commit/dirty state. Library upstream revision and flashed firmware remain unknown |
-| Toolchain/build | Arduino IDE 2.3.7; CLI 1.3.1; Teensy package 1.60.0; Arm GNU 11.3.1. Target build passed; options, warning, and logs in BUILD_AND_TEST.md |
+| Discrete vNext | [ino/StimulusJimulus/StimulusJimulus.ino](../ino/StimulusJimulus/StimulusJimulus.ino), SHA-256 `a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114` |
+| Continuous bench | [ino/StimulusJimulusFollowBench/StimulusJimulusFollowBench.ino](../ino/StimulusJimulusFollowBench/StimulusJimulusFollowBench.ino) and [FollowBenchCore.h](../ino/StimulusJimulusFollowBench/FollowBenchCore.h); exact hashes in the current reconciliation record |
+| Hardware library | Explicit bundled `stimjim/`, metadata 0.17; unchanged source/API identifiers |
+| Supplied baseline | Immutable `reference/attachments/stimJimParametricPulser(20261023-000645).ino`, SHA-256 `3d0188098caa859588102c8a7c6e644c27b3156e4178f0346279d83abb7b3064` |
+| Toolchain | Arduino CLI 1.3.1 / Teensy 1.60.0 / Arm GNU 11.3.1; ADC 9.1 for FOLLOW; USB Serial / 120 MHz / Faster (-O2) |
+| Device identity | Original Teensy 3.5 project target; physical board revision and exact flashed source/options/hash remain unverified |
 
-The [source manifest](validation/2026-10-23/source-manifest.json) records the pre-sync file inventory. The [repository manifest](validation/2026-10-23/repository-manifest.json) records the consolidated paths. Separate local stock/step/version folders were removed after backup verification; original remote history and immutable reference bytes were retained.
+The original 19-commit history remains an ancestor; `ef3dcf0` is a pure rename and `a74b527` promotes vNext. The pre-vNext renamed source matches the supplied attachment after newline normalization. Old local stock/step/version copies were removed after fingerprinting; a local ignored recovery snapshot is not part of a fresh clone. See [FIRMWARE_HISTORY.md](FIRMWARE_HISTORY.md).
 
-## Agreed requirements versus current implementation
+Open/build one sketch directory at a time. Uploading either program replaces the other. Regular and bench command sets are separate; no combined runtime mode selector is implemented.
 
-| Topic | User decision / intended direction | Current development sketch |
-| --- | --- | --- |
-| Project name | StimulusJimulus | Implemented in banner/help/comments; library API names preserved |
-| Biphasic pulse | Explicit phase 1 + gap + phase 2, usable as train base | Implemented as BIPHASIC_SQUARE; gap may be zero; grounding occurs between phases; timing/charge unmeasured |
-| DEF syntax | `DEF slot=... type=...`, including `type=TRAIN` | Implemented; legacy `DEF WAVE` / `DEF TRAIN` aliases and `type=BIPHASIC` also parse |
-| Train onset | First pulse at onset, then onset-to-onset period | First base launch occurs directly in RUN; counted final launch releases train scheduling while waveform completes. Gaussian first DAC sample still waits one `dt`; cadence/skew unmeasured |
-| DOUT minimum | Remove enforced 200 ms minimum | Software clamps removed; default remains 200 ms; LED minimum remains 100 ms |
-| DOUT slot override | Force-on works even with global DOUT off | Global early return removed from pulse routine; effective slot state governs calls |
-| Definition validation | Explicit mode/units, valid references and occupancy, bounded numeric/DAC/timer values | Waveform mode required and unit suffixes checked; nominal period/base check added. Full numeric/DAC/timer and actual occupancy checks remain incomplete |
-| Real-time triggering | Precompute/pre-arm with a small deterministic firing path | Absent: trigger RUN re-arms and calls printing RUN in ISR; no accepted/rejected counters |
-| Two experiments | Independent channels, concurrent distinct protocols, adjustable while running | Absent: one global program and shared output/cache/marker ownership |
-| NI continuous mode | Explore continuous command input with baseline and feature excursions | Absent: IN0/IN1 are digital edge triggers; experiment interpretation remains open |
+## Discrete stimulation: implemented and open
 
-Legacy aliases are observed implementation, not an independently settled compatibility policy. Do not silently remove them or treat their historical retention as a new user requirement.
+[DISCRETE_MODE.md](DISCRETE_MODE.md) documents the actual current CLI and execution behavior. The regular engine implements 100 slots, SQUARE/GAUSS/BIPHASIC_SQUARE, train wrappers, explicit V/I waveform mode, unit suffixes, ARM/RUN, digital triggers and DOUT markers. vNext adds trimmed DEF syntax, direct first train launch, improved counted completion, removal of the 200 ms marker minimum and correct slot force-on over global off. Legacy aliases remain.
 
-## Current application model
+The regular engine is still global: one protocol on channel 0/1/both, not independent experiments. Strict prepared FIRE is absent. Gaussian onset/cleanup and duration trains do not have the same timing semantics as square/count paths. STOP is blocked by pending Y/N confirmation, retains trigger maps after dispatch, and timer-start failures are ignored. Startup explicitly sweeps voltage on both outputs. EEPROM v4 needs **4129 bytes versus 4096 available**; CRC/version checks do not repair this.
 
-- 100 slots (0-99) store SQUARE, GAUSS, BIPHASIC_SQUARE, or TRAIN. Commands include HELP, DEF, ARM, RUN, STOP, LIST, SHOW, DOUT, TRIG, TRIGOFF, SAVE, LOAD, ERASE, and Y/N. Strict `FIRE` and `FOLLOW` are unsupported; invalid TRIG actions can fall back to RUN because parse errors are ignored.
-- ARM selects one global slot and prepares Gaussian tables. RUN executes on channel 0, 1, or both. Selecting both supplies one shared protocol, not independent execution.
-- Gaussian model: `amp * exp(-((t-dur/2)^2)/(2*sigma^2)) + vo`. `N=floor(dur/dt)+1`, maximum 4096; two fixed int16 tables occupy 16 KiB. First sample is written at one `dt`; nominal cleanup is `(N+1)*dt` after event setup, excluding overhead.
-- Trains reference one defined waveform. Count takes precedence if both count and duration are given. Period is checked against square width, summed biphasic durations, or nominal Gaussian `dur` only at train definition. Duration completion retains periodic expiration checks and differs from the improved counted completion.
-- DOUT requests one 3.3 V marker per standalone waveform or whole train on Teensy pin 15 (reported GPIO10). Positive short widths are no longer clamped, but the supported hardware timing range is unmeasured. Zero global width leaves the previous setting; zero slot width inherits the global width.
-- EEPROM v4 serializes raw definitions and DOUT settings/overrides with CRC. v3 images are rejected without migration. Boot and CLI LOAD disarm; trigger maps are not persisted. Capacity, validation, and live-LOAD defects remain.
-- STOP ends all timers, grounds both channels, and forces DOUT low when dispatched. It retains the armed slot and trigger maps; a later trigger can start again. Pending confirmation prevents STOP dispatch.
+[REMAINING_ISSUES.md](REMAINING_ISSUES.md) indexes A1-A9, with detailed symbols/timing in [SOURCE_AUDIT.md](SOURCE_AUDIT.md). Suggested early bounded tasks are STOP dispatch/abort policy and bounded EEPROM serialization; no full repair or migration policy is selected by this publication. Define train-duration semantics, trigger acceptance/latency, active edits and independent-channel ownership before implementing those larger changes.
 
-## Current syntax and timing expectation
+## Continuous bench: implemented and user decisions
 
-For a deliberately selected dummy-load check (example amplitudes are not experiment settings):
+[FOLLOW_BENCH.md](FOLLOW_BENCH.md) is the current operating guide. ADC0 samples IN0 pin 22/A8 at a nominal 20 kHz using a nonblocking previous-conversion pipeline. Prepared mapping converts 12-bit readings to bounded positive DAC codes for nominal 0-3.3 V input/output on channel 0. Channel 1 stays grounded. HOLD writes a fixed voltage without sampling. Boot is grounded; startup does not invoke the regular sketch's voltage sweep. The driver still performs its grounded ADC/current calibration.
 
-```text
-DEF slot=5 type=BIPHASIC_SQUARE ch=0 mode=I amp1=100uA dur1=200us gap=50us amp2=-100uA dur2=200us
-DEF slot=6 type=TRAIN base=5 period=10ms count=3
-SHOW 6
-ARM 6
-RUN
-STOP
-```
+Commands: FOLLOW, `HOLD voltage=...V|mV`, STOP, STATUS, TIMING ON/OFF and HELP. FOLLOW/HOLD reject active restart and each has a separate 30-second cleanup timer. ADC/setup/timer/overrun failures latch FAULT until STOP. Last-fault history remains visible; STATUS flags and last DAC are commanded state, not measured analog readback. Optional callback pulses use pin 15; default off. No EEPROM, digital triggers, squaring, baseline subtraction, smoothing, recovery or source-validity interlock is implemented.
 
-With unchanged definitions, successful timer allocation, and no occupied ticks, phase-1 onsets are intended near 0, 10, and 20 ms relative to first launch. RUN writes the first waveform before starting the periodic train timer, so setup contributes to the first-to-second interval; DOUT precedes analog writes. The final counted waveform remains busy until its completion callback, without an extra train period. These are source expectations requiring measurement. `gap=0us` still includes grounding/mode/SPI work between phases. No phase-sign or charge-balance enforcement exists.
+The user selected literal sampled voltage reproduction for the bench stage. Future source intent is the square of a raw/downsampled microvolt recording from another region, with approximately 2 ms features and reported electrode impedance around 5 kohm. Squared-unit conversion/gain, preprocessing order, electrode material/area/return, duration, charge/polarization limits and recovery interruptions remain unresolved. Do not silently substitute pulse modulation or add recovery. See [CONTINUOUS_MODE.md](CONTINUOUS_MODE.md).
 
-## Outstanding work and decisions
+## Bench evidence: preserve these distinctions
 
-The original requests remain: closed-loop Open Ephys integration; two independent experiments with live changes; and shorter DOUT markers. The pulse/CLI/DOUT changes now exist in source and need bench validation. No implementation order across the remaining features was agreed.
+[BENCH_RESULTS.md](BENCH_RESULTS.md) is the evidence register; [raw bench-session notes](validation/2026-10-23/follow-bench/bench-session.json) retain the pasted serial transcript.
 
-1. Address concrete reliability gaps: confirmation-independent STOP, bounds-safe EEPROM serialization with migration policy, timer failure handling, and explicit startup calibration behavior. SOURCE_AUDIT.md records existing behavior; this reconciliation fixes none of those source defects.
-2. Resolve actual waveform occupancy and train onset/completion semantics, including Gaussian sampling and duration termination. Reject/report unschedulable or missed launches; validate numeric syntax and DAC/timer ranges before publishing definitions.
-3. Design immutable prepared state and a bounded trigger launch path. Open Ephys board/output revision, wiring, acceptance/busy policy, and numerical latency/jitter targets remain unknown. A main-loop event latch alone does not establish low latency. Proposed `FIRE` syntax is not finalized.
-4. For two experiments, provide per-channel prepared/active state, update boundaries, timer/SPI arbitration, local grounding/stop, trigger routing, and marker allocation. A second channel mask does not provide this.
-5. For NI-DAQ following, read [CONTINUOUS_MODE.md](CONTINUOUS_MODE.md). Literal continuous reproduction versus pulse amplitude/rate modulation is unresolved; do not subtract baseline or add recovery phases silently.
+- User reported USB upload of the bench sketch, then an absent scope display, then working HOLD and passing shutdown after STOP/30-second checks were requested. Exact cause, numerical output and timing were not supplied. The pasted 1.65 V HOLD STATUS shows code 3607, output enabled, no fault and zero sampling counters as expected for HOLD.
+- Equipment: Keysight DSOX1204G and passive probes only. An unloaded, deliberately earth-referenced functional check was allowed; actual resistor presence and wiring were not independently observed. This does not establish floating or 5.1 kohm loaded noise performance.
+- NI is programmed in LabVIEW, with a reported 20 kHz system clock. **BNC-2110 physical AO1** is the known connection; the actual DAQ device, AO rate and physical-channel mapping remain unknown.
+- The next suggested input was a verified 10 Hz triangle, initially 0.2-3.0 V for rail headroom. No resulting FOLLOW STATUS, PNG/CSV capture, measured noise/transfer/latency, or full hardware acceptance was supplied. Instructions to export a figure are not evidence that a figure was received.
+- No biological validation or numerical electrode settings are established. A frozen valid NI level is indistinguishable from intentional DC. A hung MCU/SPI can defeat software cleanup; mode-switch transients and missed dispatch require physical characterization.
 
-## Evidence and next resume point
+## Software checks and publication scope
 
-This reconciliation reviewed the current sketch, source differences, bundled library, installed core, and toolchain; updated notes; and retained validation records. The real target build passed: 68,988 bytes program storage and 26,580 bytes globals. Separate target-compiler assertions confirm `Slot=36`, `EepromHeader=24`, and **4129 serialized bytes versus 4096-byte capacity**. Compilation does not resolve persistence or prove timing.
+Both targets compiled again on 2026-12-04 with the explicit bundled library: discrete **68,988 program / 26,580 global-RAM bytes**; bench **49,996 / 5,460**. The existing production-core FOLLOW host suite passed **24,790 checks**, including all ADC codes, strict command/line handling, HOLD, STOP/pending callbacks, timeout, fault acknowledgment, ADC/setup/timer failures, overrun and cycle wrap. It does not simulate the regular engine or validate peripherals. Target EEPROM layout assertions are retained from October.
 
-The repository sync promotes the same reviewed vNext bytes to the stable sketch path and tracks the library/docs/reference material. It changes no vNext waveform logic or bundled library content. No flashing, physical measurements, or experiment validation occurred. Historical user observations remain separate: 3.3 V TTL worked with proper grounding and a Keysight source; GPIO10 mapped empirically to Teensy pin 15, GPIO11 to pin 14; TTLs from the closed-loop system were used. No raw captures or latency distribution accompany these reports.
+[BUILD_AND_TEST.md](BUILD_AND_TEST.md) gives commands. The current [reconciliation record](validation/2026-12-04/reconciliation.json) links logs/options, source/library hashes, history/identity checks and unperformed work. Historical manifests intentionally describe their original state, including earlier uncommitted files and removed paths. No upload or physical measurement is part of the December publication.
 
-Next session: recheck file identities and Git state, read the build record and A1-A9 findings, then take the user's selected bounded reliability or feature task. See [LOCAL_CODEX_START.md](LOCAL_CODEX_START.md).
+## Exact next continuation
+
+1. Clone/pull the repository, inspect `git status`, branch and HEAD, and read AGENTS.md plus this handoff. Preserve any newer user work.
+2. For FOLLOW commissioning: identify the real NI model, verify input extrema/start-stop transients before IN0, retain a complete 30-second FOLLOW STATUS/capture with actual grounding/load/settings, then perform loaded noise comparisons. Record failures as well as passes. Use a dummy load; distinguish passive/grounded functional results from differential/floating results.
+3. For discrete code work: select one A1-A9 reliability task within the new user's request, state the still-needed policy choices, and test the affected behavior. Do not broaden a documentation reconciliation into a firmware rewrite.
+4. Keep future scaling/recovery/electrode work separate from the bench feature and preserve immutable attachments. Never claim tests from chat narration alone.
+
+A copyable new-chat request is in [LOCAL_CODEX_START.md](LOCAL_CODEX_START.md).

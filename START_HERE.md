@@ -1,36 +1,38 @@
 # StimulusJimulus: start here
 
-Reconciled against the local files on **2026-10-23**. The original notes described an attachment-only handoff. This workspace also contains a newer development sketch and the StimJim hardware library. The attachment remains historical reference.
+Reconciled **2026-12-04** against source, Git history and retained evidence. Use the repository and current files as the continuation package; chat claims and sketch filenames alone do not establish implementation or flashed identity.
 
-## Current development source
+## Two active sketches
 
-Open [StimulusJimulus.ino](ino/StimulusJimulus/StimulusJimulus.ino). Its directory and primary sketch filename match. It is the most advanced local revision by source comparison; filenames and modification times alone do not establish release order or what is flashed.
+| Program | Open this directory | Read before use |
+| --- | --- | --- |
+| Discrete vNext | `ino/StimulusJimulus/` | [DISCRETE_MODE.md](docs/DISCRETE_MODE.md) |
+| Continuous bench | `ino/StimulusJimulusFollowBench/` | [FOLLOW_BENCH.md](docs/FOLLOW_BENCH.md) |
 
-- Sketch SHA-256: `a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114`.
-- Bundled hardware library: [stimjim/](stimjim/library.properties), metadata version **0.17**, describing hardware v0.17. Physical board revision remains unverified.
-- Git repository: [fdrsv/StimulusJimulus](https://github.com/fdrsv/StimulusJimulus). Local `main` tracks `origin/main`; all 19 commits from the fetched history remain ancestors. Future versions belong in Git commits, not separate sketch folders.
+Only one program is installed on a board at a time. These are separate purposes, not numbered copies. The regular sketch implements square/Gaussian/biphasic waveforms, trains, unit-aware definitions, triggers and DOUT; the bench sketch implements 20 kHz single-channel voltage following and fixed HOLD tests with 30-second runs. The hardware target is original Teensy 3.5, bundled library metadata 0.17; physical PCB revision remains unverified.
 
-The current sketch implements SQUARE, GAUSS, and BIPHASIC_SQUARE; trimmed `DEF slot=... type=...` syntax; immediate first train launch; counted-train completion without an extra period; removal of the 200 ms DOUT clamp; slot force-on over global DOUT-off; explicit waveform mode validation; and a nominal train-period check. EEPROM is version **4**.
+## Read in this order
 
-Strict prepared triggering, independent concurrent channels, and NI-DAQ following remain unimplemented. Trigger ISRs still prepare/print, pending confirmations block `STOP`, and the full EEPROM image exceeds capacity. Gaussian timing, duration-train completion, timer failures, numeric validation, and live edits also need work. See [SOURCE_AUDIT.md](docs/SOURCE_AUDIT.md).
+1. [HANDOFF.md](docs/HANDOFF.md): current state, source identities and next action.
+2. The guide for the selected sketch above.
+3. [BENCH_RESULTS.md](docs/BENCH_RESULTS.md): distinguish software checks, user reports and missing measurements.
+4. [REMAINING_ISSUES.md](docs/REMAINING_ISSUES.md) and [SOURCE_AUDIT.md](docs/SOURCE_AUDIT.md): open defects and source findings.
+5. [BUILD_AND_TEST.md](docs/BUILD_AND_TEST.md): compile/test reproduction; no implicit upload.
 
-## Reading map
+Also available: [firmware history](docs/FIRMWARE_HISTORY.md), [future continuous design](docs/CONTINUOUS_MODE.md), [new-chat opening task](docs/LOCAL_CODEX_START.md), and [development rules](AGENTS.md).
 
-| File | Purpose |
-| --- | --- |
-| [AGENTS.md](AGENTS.md) | Development rules and evidence expectations |
-| [HANDOFF.md](docs/HANDOFF.md) | Agreed requirements, current implementation, and next work |
-| [SOURCE_AUDIT.md](docs/SOURCE_AUDIT.md) | Current source evidence, attachment comparison, and open findings |
-| [BUILD_AND_TEST.md](docs/BUILD_AND_TEST.md) | Located toolchain, actual build result, commands, and bench checklist |
-| [CONTINUOUS_MODE.md](docs/CONTINUOUS_MODE.md) | NI-DAQ proposal and unresolved experiment choices |
-| [LOCAL_CODEX_START.md](docs/LOCAL_CODEX_START.md) | Opening task for a later session |
-| [Validation records](docs/validation/2026-10-23/source-manifest.json) | Exact source fingerprints; neighboring files contain build/layout evidence |
-| [Reference checksums](reference/SHA256SUMS.txt) | Fingerprints for the four unchanged attachments |
+## What is established
 
-## Reference and validation boundaries
+- Regular vNext SHA-256 remains `a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114`. It matches promotion `a74b527`; the bundled library and references are preserved.
+- Both real target builds passed again on 2026-12-04: discrete 68,988 program / 26,580 global-RAM bytes; bench 49,996 / 5,460. FOLLOW host checks passed 24,790 assertions. See [current evidence](docs/validation/2026-12-04/reconciliation.json).
+- The complete regular EEPROM v4 image is 4129 bytes against 4096 available. This is an open defect, not a successful persistence test.
+- The user reported bench upload, working HOLD and passing shutdown checks. Raw CLI text exists, but no exact flashed hash, scope captures, numerical voltage/noise/latency or FOLLOW results were supplied.
+- Bench equipment: Keysight DSOX1204G, passive probes only, BNC-2110 physical AO1, LabVIEW and reported 20 kHz system clock. The actual NI DAQ model and AO timing/mapping remain unknown.
 
-`reference/attachments/stimJimParametricPulser(20261023-000645).ino` remains unchanged. It is EEPROM v3, lacks biphasic support, uses legacy DEF syntax, delays the first train pulse, and enforces the old DOUT minimum. The former `ino/stimjimPulser_step4/` differed from that attachment only in comments and line endings. Stock, step1-step4, and the version-suffixed vNext folders were removed during consolidation. Their exact local bytes are in the ignored pre-sync backup; the original firmware revision history remains in Git. Only `ino/StimulusJimulus/` is a development sketch directory.
+## Next work
 
-On 2026-10-23 the current sketch compiled successfully with the real Teensy core: **68,988 bytes program storage; 26,580 bytes global RAM**. The target compiler separately confirmed a **4129-byte EEPROM image against 4096 bytes**. Compilation does not validate persistence or timing. See [BUILD_AND_TEST.md](docs/BUILD_AND_TEST.md) for exact versions/options and the metadata warning.
+For continuous commissioning, verify the NI output before IN0 connection, then retain a full FOLLOW STATUS and input/output captures with load/grounding/settings. The proposed first triangle is 10 Hz, 0.2-3.0 V; firmware mapping remains nominally 0-3.3 V. No electrodes. Loaded/floating noise acceptance is still pending.
 
-Repository sync moved the original tracked sketch in a pure rename commit, then replaced its baseline content with the reviewed vNext bytes. Setup notes/profile are consolidated under `reference/attachments/`; the upstream cheatsheet PDF is preserved under `reference/`. The bundled library and immutable references retain their original bytes. No flashing, hardware measurements, or experiment validation occurred.
+For discrete reliability work, use the A1-A9 register. Confirmation-blocked STOP and EEPROM overflow are concrete early candidates; train-duration, trigger and independent-channel policies require explicit decisions. Do not infer prepared FIRE, independent experiments or experiment-ready following from current feature names.
+
+For transfer to another machine, clone/pull this repository and check branch/commit/dirty state. Do not copy the old reference attachment over either canonical target. [reference/SHA256SUMS.txt](reference/SHA256SUMS.txt) fingerprints immutable attachments; historical pre-consolidation manifests intentionally retain removed filenames.

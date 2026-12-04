@@ -1,0 +1,343 @@
+{
+  "date": "2026-12-04",
+  "repository": "https://github.com/fdrsv/StimulusJimulus.git",
+  "branch": "main",
+  "starting_commit": "a74b527035291cb1b83cdd54df41b08d8ae289cb",
+  "publication_identity": "The Git commit containing this record identifies the published source; not a flashed-device identity.",
+  "remote_check": {
+    "fetched_main": "a74b527035291cb1b83cdd54df41b08d8ae289cb",
+    "divergence_before_commit": "0\t0",
+    "push_access_dry_run": "exit 0, Everything up-to-date; checked before publication"
+  },
+  "scope": "Publish existing FOLLOW bench implementation/tests; document and reconcile both targets. No regular-engine or bundled-driver behavior change, upload, or new physical test.",
+  "history_checks": {
+    "original_history_commits": 19,
+    "pure_rename": "ef3dcf06077290799bb14693d375f35bd1979f6d",
+    "rename_is_R100": true,
+    "renamed_baseline_matches_attachment_after_newline_normalization": true,
+    "renamed_baseline_raw_sha256": "86e991a5bd43921826a3bd2f112cdc0845a139c3790361680f9ac3e216842a49"
+  },
+  "preserved_files": [
+    {
+      "path": "ino/StimulusJimulus/StimulusJimulus.ino",
+      "bytes": 59417,
+      "sha256": "a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "reference/attachments/stimjim_cli.CoolTermSettings",
+      "bytes": 3943,
+      "sha256": "764cd389b203f0a10b73e57ad9884e94e6fb9fb88e0d6e5e1b897c1e5bb15067",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "reference/attachments/stimjim_parametricPulser_setup.md",
+      "bytes": 2748,
+      "sha256": "56f1efa749c4f35f57a262cba7a3e0304831a328a3942c6e8be0ed5b678e7bb7",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "reference/attachments/stimJimParametricPulser(20261023-000645).ino",
+      "bytes": 51549,
+      "sha256": "3d0188098caa859588102c8a7c6e644c27b3156e4178f0346279d83abb7b3064",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "reference/attachments/stimjimPulser_windows_setup.md",
+      "bytes": 3527,
+      "sha256": "066160c216a84384a2f1778e71e41a2dfe3f9d6e4421a1ef7d6e311e8e684445",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "reference/SHA256SUMS.txt",
+      "bytes": 451,
+      "sha256": "b97cac13c5204c8d67f40fb92cae5cf2b80650010d03792d020527b8251a90c1",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "reference/stimjim_cheatsheet_extended3.pdf",
+      "bytes": 217328,
+      "sha256": "d25f045c35cc626c694526de38aefe743a50bd60d49d524840202d3cf51d2aaf",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "stimjim/keywords.txt",
+      "bytes": 916,
+      "sha256": "ba86b91156321a153ad42971cea6470682c609e81dbd780a85fecd59c62aca78",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "stimjim/library.properties",
+      "bytes": 316,
+      "sha256": "f788652e9ff342abb8c27a358acac95417ddf9c00b7927b6bc3965d0cc7777b7",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "stimjim/src/Stimjim.cpp",
+      "bytes": 8571,
+      "sha256": "282cf8c4abea4fa6961f30f1cea444d3f7eeae2eeea3acaf633c645bfb1eac3a",
+      "matches_prior_manifest": true
+    },
+    {
+      "path": "stimjim/src/Stimjim.h",
+      "bytes": 4080,
+      "sha256": "19371fbbaacfc54d2c34aa9bf1188df6599c2f9f67676ad49b192a3e199c41cb",
+      "matches_prior_manifest": true
+    }
+  ],
+  "follow_sources_match_prior_build": [
+    {
+      "path": "ino/StimulusJimulusFollowBench/FollowBenchCore.h",
+      "bytes": 12904,
+      "sha256": "d202786377b129fdd82b8f624cc058062100c54620cf7b2d7b4fcc30391ada95",
+      "matches_prior_compiled_source": true
+    },
+    {
+      "path": "ino/StimulusJimulusFollowBench/StimulusJimulusFollowBench.ino",
+      "bytes": 9180,
+      "sha256": "5c504aead1450338efdf4d4452829046cc52986a3ff774d80ce6e12e8381d46a",
+      "matches_prior_compiled_source": true
+    },
+    {
+      "path": "tests/follow_bench_host.cpp",
+      "bytes": 10785,
+      "sha256": "4f3855e0e99affa87d4d8e368d9a766d25dc848250f0c4a23c3cbc0e87672291",
+      "matches_prior_compiled_source": true
+    },
+    {
+      "path": "tests/run_follow_bench_host.py",
+      "bytes": 1963,
+      "sha256": "41968242b167e1ebbdd5973e66e00cd127eb0f73bb1ae7a87095837bc612052f",
+      "matches_prior_compiled_source": true
+    }
+  ],
+  "toolchain": {
+    "arduino_cli": "1.3.1 (08ff7e2b)",
+    "teensy_package": "1.60.0",
+    "arm_gcc": "11.3.1 20220712 (11.3.Rel1)",
+    "adc": "9.1",
+    "stimjim_metadata": "0.17",
+    "host_frontend": "Zig 0.15.2",
+    "fqbn": "teensy:avr:teensy35:usb=serial,speed=120,opt=o2std,keys=en-us",
+    "postbuild_loader_hook": "disabled"
+  },
+  "software_results": {
+    "discrete_target": {
+      "exit_code": 0,
+      "program_bytes": 68988,
+      "global_ram_bytes": 26580,
+      "log": "discrete-target.txt"
+    },
+    "follow_target": {
+      "exit_code": 0,
+      "program_bytes": 49996,
+      "global_ram_bytes": 5460,
+      "log": "follow-target.txt"
+    },
+    "follow_host": {
+      "exit_code": 0,
+      "checks": 24790,
+      "log": "follow-host.txt",
+      "scope": "Actual production core/parser with fake hardware; does not test regular engine or physical ADC/timers"
+    },
+    "metadata_warning": "Stimjim architectures=teensy versus FQBN architecture avr; explicit library compiles"
+  },
+  "documentation_checks": {
+    "local_markdown_links": 116,
+    "broken_links": [],
+    "trailing_whitespace": "PASS",
+    "json_parse": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "source_files": [
+    {
+      "path": "ino/StimulusJimulus/StimulusJimulus.ino",
+      "bytes": 59417,
+      "sha256": "a4200e6a9957740346518cfd92ffd4a6b1dc14961b5299ed87ca20651b29f114"
+    },
+    {
+      "path": "ino/StimulusJimulusFollowBench/FollowBenchCore.h",
+      "bytes": 12904,
+      "sha256": "d202786377b129fdd82b8f624cc058062100c54620cf7b2d7b4fcc30391ada95"
+    },
+    {
+      "path": "ino/StimulusJimulusFollowBench/StimulusJimulusFollowBench.ino",
+      "bytes": 9180,
+      "sha256": "5c504aead1450338efdf4d4452829046cc52986a3ff774d80ce6e12e8381d46a"
+    },
+    {
+      "path": "tests/follow_bench_host.cpp",
+      "bytes": 10785,
+      "sha256": "4f3855e0e99affa87d4d8e368d9a766d25dc848250f0c4a23c3cbc0e87672291"
+    },
+    {
+      "path": "tests/run_follow_bench_host.py",
+      "bytes": 1963,
+      "sha256": "41968242b167e1ebbdd5973e66e00cd127eb0f73bb1ae7a87095837bc612052f"
+    }
+  ],
+  "current_document_files": [
+    {
+      "path": "README.md",
+      "bytes": 4147,
+      "sha256": "3905c3dd2c914218b148670073aa6f5e658dc096c04ef4a67af76a2c0731d7d2"
+    },
+    {
+      "path": "START_HERE.md",
+      "bytes": 3673,
+      "sha256": "f988c394feb4e72f55bc703bba91988b8a834baf6a05d06df2c3aa50a4adc4d7"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 4189,
+      "sha256": "b3ce8554ce3da4773439927419d393f63f311b03aa3f6fda684274b3dd6d1eb3"
+    },
+    {
+      "path": "docs/BENCH_RESULTS.md",
+      "bytes": 5836,
+      "sha256": "6b875188a74d952667897f9c5f49ffeb590f47627979a2450f37c4a258e0c819"
+    },
+    {
+      "path": "docs/BUILD_AND_TEST.md",
+      "bytes": 18163,
+      "sha256": "4bbca7ca5753153d1780cda9c6061f6b66f57d0681272d5f4ca4acba6847b00f"
+    },
+    {
+      "path": "docs/CONTINUOUS_MODE.md",
+      "bytes": 10808,
+      "sha256": "3cd909e55dd1a3518654b22ec43a0f08e77cb0efa1edc11bb36ab5e2c81bfa35"
+    },
+    {
+      "path": "docs/DISCRETE_MODE.md",
+      "bytes": 7711,
+      "sha256": "b0f133361b830caacb97841183ea44036e51bba5ebdb83d9235b7ddcbb02b13f"
+    },
+    {
+      "path": "docs/FIRMWARE_HISTORY.md",
+      "bytes": 4779,
+      "sha256": "ae6017ec002de8766dd45b8cd18c7cb1b08f937ce78617cee161178db55578bd"
+    },
+    {
+      "path": "docs/FOLLOW_BENCH.md",
+      "bytes": 18212,
+      "sha256": "b2dc04b662bfc333bcb7fee095837667ec41697e0386e0698b6ebf025398edc1"
+    },
+    {
+      "path": "docs/HANDOFF.md",
+      "bytes": 9005,
+      "sha256": "b5f3295bd4da71a779328c4ec9af0f65bdaf3a2aa2d5a54f3f12931ea924f2c3"
+    },
+    {
+      "path": "docs/LOCAL_CODEX_START.md",
+      "bytes": 4454,
+      "sha256": "6e91306c3fcf6a8a8b7ae0a4ad9acc0d338cc9098a8f4fc403b663e87bdca13f"
+    },
+    {
+      "path": "docs/REMAINING_ISSUES.md",
+      "bytes": 6077,
+      "sha256": "ad6fe4fc02d58a0cc9d6450e15436806a5a1efde272b8fa53895faa581a984a4"
+    },
+    {
+      "path": "docs/SOURCE_AUDIT.md",
+      "bytes": 18412,
+      "sha256": "cfbe76b4979ad86afb551e07aba2f2d6660e386a226ddca26f9d9df731c05ec9"
+    }
+  ],
+  "installed_dependency_files": [
+    {
+      "path": "libraries/ADC/library.properties",
+      "bytes": 341,
+      "sha256": "0398314c5de9d10f0b837e25dc1adea1942e5de3377f8e6d72d38f088105d6b1"
+    },
+    {
+      "path": "libraries/ADC/ADC.h",
+      "bytes": 25409,
+      "sha256": "aa021190806f668254862d9a4426861a31dc057c95ddd90bd883806f20e7b18d"
+    },
+    {
+      "path": "libraries/ADC/ADC.cpp",
+      "bytes": 42003,
+      "sha256": "5d2b0a87fff48ce5886fdd4da8528e373e2f2c441362a351fe4c10246e94af24"
+    },
+    {
+      "path": "libraries/ADC/ADC_Module.h",
+      "bytes": 26724,
+      "sha256": "a52fd373e43e5585b9f3beef6356e95f958f4a970c1db0ff1c03f179a2081735"
+    },
+    {
+      "path": "libraries/ADC/ADC_Module.cpp",
+      "bytes": 53306,
+      "sha256": "1ddda9ebc487e7a3e751b164073f488f1f182abc9c0b02fe15edd0c748d943d9"
+    },
+    {
+      "path": "libraries/SPI/SPI.h",
+      "bytes": 49399,
+      "sha256": "6a674ff08daa067b643398bd3b9d548a0c2605a4b7666e73430ca4e78270a1ba"
+    },
+    {
+      "path": "cores/teensy3/IntervalTimer.h",
+      "bytes": 4781,
+      "sha256": "0bcea4b6582b264306a631d6e99cef9a5e53cb151954b2a89d89ddf252a7c903"
+    },
+    {
+      "path": "cores/teensy3/IntervalTimer.cpp",
+      "bytes": 3889,
+      "sha256": "e4f26a02b5d0dd23f1c46e15e94e005c76df951bbae2ce118ed35a042be38291"
+    },
+    {
+      "path": "cores/teensy3/core_pins.h",
+      "bytes": 85552,
+      "sha256": "a2bd35fcbab01702fd1f20876705fc4d7d822f2a74546b49d23cf8854d8dcfe2"
+    },
+    {
+      "path": "cores/teensy3/pins_teensy.c",
+      "bytes": 44514,
+      "sha256": "8958c544a8595a7e3662c0365c84c155dd18a4bb37e32a87a4ff8d68a5870de7"
+    },
+    {
+      "path": "boards.txt",
+      "bytes": 95353,
+      "sha256": "0c888261df3c6eac18d7023fd4d8dcd09f39a137f33b2bebc1a1f2398f02f132"
+    },
+    {
+      "path": "platform.txt",
+      "bytes": 8025,
+      "sha256": "f4dd48c4327ca1e72a07f46cce4d15485484fc99f7219fc50279784342fa94f3"
+    }
+  ],
+  "compiled_dependency_evidence": {
+    "discrete": [
+      "C:\\Users\\fdrsv\\StimulusJimulus\\stimjim\\src/Stimjim.h"
+    ],
+    "follow": [
+      "C:\\Users\\fdrsv\\StimulusJimulus\\stimjim\\src/Stimjim.h",
+      "C:\\Users\\fdrsv\\AppData\\Local\\Arduino15\\packages\\teensy\\hardware\\avr\\1.60.0\\libraries\\ADC/ADC.h",
+      "C:\\Users\\fdrsv\\StimulusJimulus\\.build\\reconcile-2026-12-04\\follow\\sketch\\FollowBenchCore.h"
+    ]
+  },
+  "commands": "check-commands.json",
+  "repository_configuration": [
+    {
+      "path": ".gitattributes",
+      "bytes": 325,
+      "sha256": "c35f3378f08a08e4c7d941517c30d3015cb8905dd045fc1679a5adb845f1cdf5"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 130,
+      "sha256": "769a8d798426efe326da72b433ec9a6ebc1aff59bedda95066d63e7b99c2a39a"
+    }
+  ],
+  "user_reported_results": "Bench upload, working HOLD and shutdown checks reported by user; see docs/BENCH_RESULTS.md and retained bench-session.json. No exact flashed identity, numeric captures or FOLLOW result supplied.",
+  "unperformed": [
+    "firmware upload during publication",
+    "new physical measurements",
+    "regular-engine runtime/persistence acceptance",
+    "FOLLOW input and full-run peripheral acceptance",
+    "loaded/floating noise and transfer measurements",
+    "latency/jitter and transient captures",
+    "electrode/biological validation"
+  ],
+  "remaining_issues": "docs/REMAINING_ISSUES.md: regular A1-A9, bench/commissioning F1-F8 and explicit design decisions",
+  "handoff": "docs/HANDOFF.md; copyable opening task in docs/LOCAL_CODEX_START.md"
+}

@@ -1,8 +1,10 @@
 # Local build, validation, and continuation
 
+Current publication checks: **2026-12-04**, recorded under [validation/2026-12-04/reconciliation.json](validation/2026-12-04/reconciliation.json). The October sections below preserve the original source/layout/build evidence. [DISCRETE_MODE.md](DISCRETE_MODE.md) and [FOLLOW_BENCH.md](FOLLOW_BENCH.md) document the two separate targets; [BENCH_RESULTS.md](BENCH_RESULTS.md) records the user's later bench upload/HOLD/shutdown reports without converting them into measured acceptance.
+
 ## Located environment and actual result (2026-10-23)
 
-This workspace is now the existing `https://github.com/fdrsv/StimulusJimulus` repository, with `main` tracking `origin/main`; it contains one canonical development sketch and the bundled library. Exact source hashes are in [SOURCE_AUDIT.md](SOURCE_AUDIT.md) and the [manifest](validation/2026-10-23/source-manifest.json).
+This workspace is the existing `https://github.com/fdrsv/StimulusJimulus` repository, with `main` tracking `origin/main`; it contains one canonical regular sketch, one separate bench sketch, and the bundled library. October source hashes are in [SOURCE_AUDIT.md](SOURCE_AUDIT.md) and the historical [manifest](validation/2026-10-23/source-manifest.json); current hashes are in the December record above.
 
 | Item | Observed value |
 | --- | --- |
@@ -85,7 +87,7 @@ STOP
 
 These amplitudes illustrate syntax, not experiment settings. Expected source behavior is one marker for the train, first phase launched directly, then nominal 10 ms onset spacing and final waveform cleanup. Exact timing/charge requires measurement. For a fresh independent abort test, ensure no confirmation is pending: that state currently blocks STOP. STOP retains the armed slot and trigger maps. A separate planned test must explicitly exercise the pending-confirmation defect.
 
-Legacy `DEF WAVE` / `DEF TRAIN` still parse. Waveform `mode=V|I` is now required; unit suffixes remain required, while full numeric/range validation is incomplete. Global zero DOUT width leaves the existing width; slot zero inherits. FIRE/FOLLOW are unsupported commands.
+Legacy `DEF WAVE` / `DEF TRAIN` still parse in the regular sketch. Waveform `mode=V|I` is required; unit suffixes remain required, while full numeric/range validation is incomplete. Global zero DOUT width leaves the existing width; slot zero inherits. FIRE/FOLLOW are unsupported in the regular command set; FOLLOW belongs to the separate bench target.
 
 ## Bench acceptance work (not yet performed)
 
@@ -106,7 +108,7 @@ Choose numerical tolerances from the experiment before declaring a pass. Measure
 | Live edits | Armed/active/base redefine/erase and LOAD; cache/reference consistency | No immutable publication/ownership policy |
 | Persistence after repair | High slots/overrides, power cycle, corrupt/incompatible/truncated images | Oversize v4 image remains; v3 migration absent |
 | Independent channels | Concurrent distinct programs, local update/stop, bus/timer stress | Absent |
-| NI following | Baseline/noise/resolution, excursions, clipping, latency/jitter, stale/lost source, two streams | Requirements unresolved; implementation absent |
+| NI following | Baseline/noise/resolution, excursions, clipping, latency/jitter, stale/lost source, two streams | Absent in regular engine; separate single-channel bench target exists; experimental scope unresolved |
 
 Removing the DOUT clamp does not establish support for every positive interval. Define supported limits and timer-failure behavior. Keep planned checks separate from measured passes, and capture failed checks too.
 
@@ -115,3 +117,52 @@ Removing the DOUT clamp does not establish support for every positive interval. 
 The existing GitHub history is restored from `https://github.com/fdrsv/StimulusJimulus`; local `main` tracks `origin/main`. Record branch/commit/dirty state, preserve local work, and use this repository for transfer. With a clean checkout on the intended branch, `git pull --ff-only` avoids an unexpected merge; inspect divergence instead of discarding changes. Match core/compiler/library versions on both machines. Edit `ino/StimulusJimulus/StimulusJimulus.ino` in place and use commits/tags for revisions. `git log --follow -- ino/StimulusJimulus/StimulusJimulus.ino` follows its original history. Local backups and generated build outputs are ignored; project notes, library, and reference material are tracked.
 
 For each bench session record date/machine, source and library identities, toolchain/options, physical PCB, load/wiring, flashed revision, commands/input signal, captures/measurements, passed/failed/unperformed checks, unresolved decisions, and next action. The reconciliation build was compile-only and establishes no flashed-device identity.
+
+## Dedicated analog-follow bench target (2026-10-23)
+
+The resistor-only `ino/StimulusJimulusFollowBench/` sketch builds separately from the regular sketch with the same recorded target options and explicit bundled `stimjim/` library, plus the installed ADC 9.1 library. The regular sketch and all bundled library/reference bytes are unchanged. See [FOLLOW_BENCH.md](FOLLOW_BENCH.md) for its wiring/commands, host test runner, and noise/timing protocol.
+
+[Target build](validation/2026-10-23/follow-bench/target-build.txt), [regular-sketch compile check](validation/2026-10-23/follow-bench/regular-build.txt), [host checks](validation/2026-10-23/follow-bench/host-tests.txt), and [source/check record](validation/2026-10-23/follow-bench/source-checks.json) are retained separately from the earlier regular-firmware records. The first host invocation failed before compilation because the runner used the wrong Zig version flag; the corrected invocation executes the production core/parser with fake hardware. Zig 0.15.2 is local to ignored `.build/host-tools`, with caches/executables also ignored. No global tools were changed. No upload, physical timing/noise measurement, or hardware acceptance occurred.
+
+## Publication verification (2026-12-04)
+
+The current source hashes match the prior regular/bench compilation records. Fresh software checks completed before committing both targets and the reconciled documentation:
+
+| Check | Actual result | Evidence |
+| --- | --- | --- |
+| Discrete vNext real target build | Exit 0; 68,988 program bytes, 26,580 global RAM | [discrete-target.txt](validation/2026-12-04/discrete-target.txt), [options](validation/2026-12-04/discrete-build.options.json) |
+| FOLLOW bench real target build | Exit 0; 49,996 program bytes, 5,460 global RAM | [follow-target.txt](validation/2026-12-04/follow-target.txt), [options](validation/2026-12-04/follow-build.options.json) |
+| FOLLOW production-core host simulation | Exit 0; 24,790 checks, including all ADC codes and injected setup/ADC/timer/overrun failures | [follow-host.txt](validation/2026-12-04/follow-host.txt) |
+| Toolchain | CLI 1.3.1, Arm GNU 11.3.1, existing Teensy 1.60.0/ADC 9.1 | [CLI](validation/2026-12-04/cli-version.txt), [compiler](validation/2026-12-04/compiler-version.txt), [manifest](validation/2026-12-04/reconciliation.json) |
+| Source/history preservation and documentation checks | Exact results and hashes in reconciliation record | [reconciliation.json](validation/2026-12-04/reconciliation.json) |
+
+The known Stimjim architecture metadata warning remains in both target builds. It is not a generic AVR compatibility claim. RAM figures are linker totals, not measured interrupt/stack budgets. The regular engine has no host runtime simulation; the retained EEPROM layout assertions establish its capacity defect, not persistence acceptance.
+
+To compile both sketches without upload on this workstation, from the repository root:
+
+```powershell
+$cliPath = 'C:\Users\fdrsv\AppData\Local\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe'
+$taskRepoPath = (Get-Location).Path
+$env:ARDUINO_BUILD_CACHE_PATH = Join-Path $taskRepoPath '.build/arduino-cache'
+foreach ($taskTargetName in @('StimulusJimulus', 'StimulusJimulusFollowBench')) {
+  & $cliPath compile --config-file 'C:\Users\fdrsv\.arduinoIDE\arduino-cli.yaml' `
+    --fqbn 'teensy:avr:teensy35:usb=serial,speed=120,opt=o2std,keys=en-us' `
+    --library (Join-Path $taskRepoPath 'stimjim') `
+    --build-property 'recipe.hooks.postbuild.1.pattern=' `
+    --build-path (Join-Path $taskRepoPath ('.build/' + $taskTargetName)) `
+    (Join-Path $taskRepoPath ('ino/' + $taskTargetName))
+  if ($LASTEXITCODE -ne 0) { throw "Compile failed: $taskTargetName" }
+}
+```
+
+On another machine, substitute installed CLI/config paths and install the documented Teensy package. Keep the explicit bundled library selection. The command disables the loader postbuild hook and contains no upload or port argument. The retained [command array record](validation/2026-12-04/check-commands.json) identifies the actual publication build paths and arguments.
+
+For host simulation, supply a C++ compiler:
+
+```text
+python tests/run_follow_bench_host.py --cxx /path/to/clang++
+```
+
+GCC works too. Alternatively, explicitly install the pinned optional local frontend with `python -m pip install --target .build/host-tools ziglang==0.15.2`, then run `python tests/run_follow_bench_host.py`. Neither the local compiler nor its cache/executable is tracked. The runner does not install dependencies automatically; it uses a discovered compiler or reports what is missing.
+
+No new firmware upload or physical measurement was performed for this publication. The user's earlier upload/HOLD/shutdown reports are retained in [BENCH_RESULTS.md](BENCH_RESULTS.md), with no FOLLOW/noise/timing captures inferred from them.

@@ -1,0 +1,8 @@
+Command: C:\Users\fdrsv\AppData\Local\Programs\Python\Python312\python.exe C:\Users\fdrsv\StimulusJimulus\tests\run_follow_bench_host.py
+
+0.15.2
+Compile: C:\Users\fdrsv\StimulusJimulus\.build\host-tools\ziglang\zig.exe c++ -std=c++17 -Wall -Wextra -Werror -O1 -IC:\Users\fdrsv\StimulusJimulus\ino\StimulusJimulusFollowBench C:\Users\fdrsv\StimulusJimulus\tests\follow_bench_host.cpp -o C:\Users\fdrsv\StimulusJimulus\.build\follow-bench-host\follow_bench_host.exe
+PASS: 24790 checks; actual production engine/parser; all ADC codes, bounds, CLI/line rejection, HOLD, STOP/pending callbacks, timeout, fault latch, ADC/setup/timer failures, overrun, and cycle wrap.
+Host simulation only: no Teensy peripheral, wiring, timing, or noise validation.
+
+Exit code: 0
